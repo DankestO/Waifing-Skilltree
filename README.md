@@ -56,13 +56,13 @@ Conditions that depend on another mod are simply inactive when that mod is not i
 
 Trees are created with a free web-based editor that runs in the browser, with no installation required. It lets you place and connect nodes visually, edit attributes and conditions, preview the tree as a player would see it, check for errors and export the datapack directly.
 
-Editor: [link to the editor]
+Editor: [https://dankesto.github.io/Waifing-Skilltree/]
 
 ## Datapacks
 
 This mod does not include a skill tree. Install a datapack that provides one, or create your own with the editor.
 
-Official tree: [link to the Waifing Skilltree datapack]
+Official tree: [https://www.curseforge.com/minecraft/data-packs/waifing-skill-tree-datapack]
 
 ## Compatibility
 
