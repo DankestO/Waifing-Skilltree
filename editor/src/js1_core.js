@@ -15,6 +15,7 @@ const S = {
   root: null,           // FileSystemDirectoryHandle of the datapack (folder mode)
   rootHasMeta: false,
   deleted: [],          // deleted trees waiting to be removed from disk [{ns,name}]
+  extra: new Map(),     // every other file of the opened datapack (recipes, click recipes, pack.mcmeta, README...): path -> Uint8Array
   sel: new Set(),       // selected ids
   tool: 'select',
   view: { x: 0, y: 0, z: 1 },
@@ -36,16 +37,16 @@ const gameId = (ns, name) => (ns + '_' + name).toLowerCase().replace(/[^a-z0-9_]
 function newNode(id, x, y, props = {}) {
   return Object.assign({
     id, x, y, title: 'Node', description: [], icon: 'minecraft:paper', shape: 'small', form: 'circle', kind: 'normal',
-    require: 2, cost: 1, color: '', requires_advancements: [], attributes: [], commands: [], refund_commands: [],
-    start: false, max_level: 1, cost_step: 0, requires_prev_level: 1, requires_items: [], requires_attributes: [], recipes: [], unlock_commands: [],
+    cost: 1, color: '', requires_advancements: [], attributes: [], commands: [], refund_commands: [],
+    start: false, max_level: 1, cost_step: 0, requires_items: [], requires_attributes: [], recipes: [], unlock_commands: [],
     click_recipes: [], unlock_trees: [], group: '', group_bonus: {}, requires_nodes: [], requires_count: 0, free_choice_if: [], cap_level: 0, cap_nodes: [], cap_count: 0,
   }, JSON.parse(JSON.stringify(props)), { id, x, y });
 }
 const cloneProps = n => JSON.parse(JSON.stringify({
-  title: n.title, description: n.description, icon: n.icon, shape: n.shape, form: n.form, kind: n.kind, require: n.require,
+  title: n.title, description: n.description, icon: n.icon, shape: n.shape, form: n.form, kind: n.kind,
   cost: n.cost, color: n.color, requires_advancements: n.requires_advancements, attributes: n.attributes,
   commands: n.commands, refund_commands: n.refund_commands, start: n.start, max_level: n.max_level, cost_step: n.cost_step,
-  requires_prev_level: n.requires_prev_level, requires_items: n.requires_items, requires_attributes: n.requires_attributes, recipes: n.recipes, unlock_commands: n.unlock_commands,
+  requires_items: n.requires_items, requires_attributes: n.requires_attributes, recipes: n.recipes, unlock_commands: n.unlock_commands,
   click_recipes: n.click_recipes, unlock_trees: n.unlock_trees, group: n.group, group_bonus: n.group_bonus,
   requires_nodes: n.requires_nodes, requires_count: n.requires_count, free_choice_if: n.free_choice_if, cap_level: n.cap_level, cap_nodes: n.cap_nodes, cap_count: n.cap_count,
 }));
@@ -54,6 +55,91 @@ function makeTree(ns, name, title) {
   return { id: gameId(ns, name), ns, name, title: title || name, icon: 'minecraft:nether_star',
     background: 'minecraft:textures/gui/advancements/backgrounds/stone.png', exclusive_group: '', group_limits: {}, choice_groups: {}, choice_limits: {}, first_start_only: false, requires_unlock: false,
     nodes: new Map(), links: new Map(), dirty: false, history: [], future: [], handle: null, dirHandle: null };
+}
+
+/** An entry of requires_nodes / level cap: "id" or "id:level". */
+const reqId = e => { const i = String(e).lastIndexOf(':'); return (i < 0 ? String(e) : String(e).slice(0, i)).trim(); };
+const reqLevel = e => { const i = String(e).lastIndexOf(':'); return i < 0 ? 1 : Math.max(1, parseInt(String(e).slice(i + 1), 10) || 1); };
+/** Node id made from its title: "Greater Vitality" -> "greater_vitality". */
+const idFromTitle = s => (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9_]+/g, '_').replace(/^_+|_+$/g, '');
+/** A free node id in tree t based on `base` ("vitality", "vitality_2", ...); `self` keeps its own id. */
+function uniqueNodeId(t, base, self) {
+  if (!base) return self;
+  let id = base, k = 2;
+  while (t.nodes.has(id) && id !== self) id = base + '_' + k++;
+  return id;
+}
+/** Renames a node and every reference to it inside the tree (links, requirements, choices, limits). */
+function renameNodeId(t, oldId, newId) {
+  if (!newId || oldId === newId || !t.nodes.has(oldId) || t.nodes.has(newId)) return false;
+  const swap = x => (x === oldId ? newId : x);
+  const swapReq = e => (reqId(e) === oldId ? newId + (String(e).includes(':') ? String(e).slice(String(e).lastIndexOf(':')) : '') : e);
+  t.nodes = new Map([...t.nodes].map(([k, n]) => {
+    if (k === oldId) n.id = newId;
+    n.requires_nodes = (n.requires_nodes || []).map(swapReq);
+    n.free_choice_if = (n.free_choice_if || []).map(swap);
+    n.cap_nodes = (n.cap_nodes || []).map(swapReq);
+    if (n.group_bonus) n.group_bonus = Object.fromEntries(Object.entries(n.group_bonus).map(([g, v]) => [g === 'choice:' + oldId ? 'choice:' + newId : g, v]));
+    return [k === oldId ? newId : k, n];
+  }));
+  t.links = new Map([...t.links.values()].map(l => { l.from = swap(l.from); l.to = swap(l.to); return [linkKey(l.from, l.to), l]; }));
+  for (const f of ['choice_groups', 'choice_limits'])
+    if (t[f] && oldId in t[f]) t[f] = Object.fromEntries(Object.entries(t[f]).map(([k, v]) => [swap(k), v]));
+  if (t === S.cur && S.sel.has(oldId)) { S.sel.delete(oldId); S.sel.add(newId); }
+  if (t === S.cur && S.hover === oldId) S.hover = newId;
+  return true;
+}
+/** Keeps every node id equal to its name: "Vida" → vida; repeated names → vida_1, vida_2…
+ *  Nodes that already have a valid number keep it, so ids do not shuffle on every edit.
+ *  Returns how many nodes were renamed. */
+/** Short tag of a node name for id prefixes: one word stays whole (bulwark),
+ *  two or more become initials ("Alchemist / Blacksmith Hybrids" → abh, "Fire Mastery" → fm). */
+const ID_STOP = new Set(['of', 'the', 'and', 'as', 'a', 'an', 'to', 'in', 'on']);
+const idWords = title => idFromTitle(title).split('_').filter(w => w && !ID_STOP.has(w));
+function idTag(title) {
+  const words = idWords(title);
+  return words.length >= 2 ? words.map(w => w[0]).join('') : words.join('');
+}
+/** For nodes whose name is repeated: the nearest node (following links) whose name is unique.
+ *  On a tie the bigger node wins (large, then medium, then start nodes), then the first one in the file. */
+function nearestLandmarks(t, counts) {
+  const adj = new Map([...t.nodes.keys()].map(k => [k, []]));
+  for (const l of t.links.values()) { adj.get(l.from)?.push(l.to); adj.get(l.to)?.push(l.from); }
+  const rank = n => (n.shape === 'large' ? 0 : n.shape === 'medium' ? 2 : 4) + (n.start ? 0 : 1);
+  const all = [...t.nodes.values()];
+  const marks = all.filter(n => counts.get(idFromTitle(n.title)) === 1).map((n, i) => [n, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(x => x[0]);
+  const owner = new Map(marks.map(n => [n.id, n])), queue = marks.map(n => n.id);
+  for (let i = 0; i < queue.length; i++) for (const nb of adj.get(queue[i]) || []) if (!owner.has(nb)) { owner.set(nb, owner.get(queue[i])); queue.push(nb); }
+  return owner;
+}
+function syncIds(t) {
+  const counts = new Map();
+  for (const n of t.nodes.values()) { const b = idFromTitle(n.title); if (b) counts.set(b, (counts.get(b) || 0) + 1); }
+  const owner = [...counts.values()].some(c => c > 1) ? nearestLandmarks(t, counts) : new Map();
+  const baseOf = n => {   // unique name → its name; repeated name → <nearest landmark>_<name>
+    const b = idFromTitle(n.title);
+    if (!b || counts.get(b) === 1) return b;
+    const m = owner.get(n.id);
+    if (!m) return b;
+    const mine = new Set(b.split('_'));   // "Eldritch Damage" near "Eldritch" stays eldritch_damage, no prefix
+    return idWords(m.title).every(w => mine.has(w)) ? b : idTag(m.title) + '_' + b;
+  };
+  const groups = new Map();
+  for (const n of t.nodes.values()) { const b = baseOf(n); if (b) (groups.get(b) || groups.set(b, []).get(b)).push(n); }
+  const want = new Map(), taken = new Set();
+  for (const n of t.nodes.values()) if (!baseOf(n)) taken.add(n.id);   // nameless nodes keep their id
+  const claim = (n, id) => { let x = id, k = 2; while (taken.has(x)) x = id + '_' + k++; taken.add(x); want.set(n, x); };
+  for (const [b, list] of groups) {
+    if (list.length === 1) { claim(list[0], b); continue; }
+    const re = new RegExp('^' + b + '_(\\d+)$'), used = new Set();
+    for (const n of list) { const m = n.id.match(re); if (m && +m[1] >= 1 && !used.has(+m[1]) && !taken.has(n.id)) { used.add(+m[1]); claim(n, n.id); } }
+    let k = 1;
+    for (const n of list) if (!want.has(n)) { while (used.has(k) || taken.has(b + '_' + k)) k++; used.add(k); claim(n, b + '_' + k); }
+  }
+  const moves = [...want].filter(([n, id]) => n.id !== id);
+  moves.forEach(([n], i) => renameNodeId(t, n.id, '__tmp_' + i));   // two steps, so swaps never collide
+  for (const [n, id] of moves) renameNodeId(t, n.id, id);
+  return moves.length;
 }
 
 function treeFromJSON(json, ns, name) {
@@ -77,8 +163,8 @@ function treeFromJSON(json, ns, name) {
     n.icon = raw.icon || n.icon;
     n.shape = { notable: 'medium', keystone: 'large' }[raw.shape] || raw.shape || (raw.start ? 'large' : 'small');
     n.form = ['square', 'diamond', 'star'].includes(raw.form) ? raw.form : 'circle';
-    n.kind = raw.kind === 'and' ? 'and' : 'normal';   // old "wormhole" nodes are normal: a long link already looks like a portal
-    n.require = raw.require ?? 2;
+    n.kind = 'normal';   // old "wormhole" and "and" nodes are normal now (an old AND node becomes required nodes below)
+    if (raw.kind === 'and') n._legacyAnd = raw.require ?? 2;
     n.cost = raw.cost ?? 1;
     n.color = raw.color || '';
     n.requires_advancements = raw.requires_advancements || [];
@@ -96,7 +182,6 @@ function treeFromJSON(json, ns, name) {
     n.start = raw.start !== undefined ? !!raw.start : n.shape === 'large';
     n.max_level = Math.max(1, raw.max_level ?? 1);
     n.cost_step = raw.cost_step ?? 0;
-    n.requires_prev_level = Math.max(1, raw.requires_prev_level ?? 1);
     n.requires_items = (raw.requires_items || []).map(i => (typeof i === 'string' ? { item: i, count: 1 } : { item: i.item, count: Math.max(1, Number(i.count) || 1) }));
     n.requires_attributes = (raw.requires_attributes || []).map(a => ({ attribute: a.attribute, amount: Number(a.amount) || 0 }));
     n.recipes = raw.recipes || [];
@@ -108,21 +193,30 @@ function treeFromJSON(json, ns, name) {
     t.nodes.set(n.id, n);
   }
   for (const l of json.links || []) {
-    if (t.nodes.has(l[0]) && t.nodes.has(l[1])) t.links.set(linkKey(l[0], l[1]), { from: l[0], to: l[1], type: l[2] === 'oneway' || l[2] === 'choice' ? l[2] : 'normal', curve: typeof l[3] === 'number' ? l[3] : 0, min_level: typeof l[4] === 'number' ? l[4] : 0 });
+    if (t.nodes.has(l[0]) && t.nodes.has(l[1])) t.links.set(linkKey(l[0], l[1]), { from: l[0], to: l[1], type: l[2] === 'oneway' || l[2] === 'choice' ? l[2] : 'normal', curve: typeof l[3] === 'number' ? l[3] : 0 });   // an old 5th value (min level) is dropped
   }
+  // old AND nodes ("needs N taken neighbours"): their neighbours become required nodes, N of them
+  for (const n of t.nodes.values()) {
+    if (n._legacyAnd === undefined) continue;
+    for (const l of t.links.values()) {
+      const o = l.to === n.id ? l.from : (l.from === n.id && l.type === 'normal' ? l.to : null);
+      if (o && !n.requires_nodes.includes(o)) n.requires_nodes.push(o);
+    }
+    n.requires_count = n._legacyAnd; delete n._legacyAnd;
+  }
+  t.idsRenamed = syncIds(t);
   return t;
 }
 
 function treeToJSON(t) {
   const nodes = [...t.nodes.values()].map(n => {
-    const o = { id: n.id, x: round1(n.x), y: round1(n.y), title: n.title, description: n.description, icon: n.icon, shape: n.shape, start: !!n.start };
+    const o = { id: n.id, x: round1(n.x), y: round1(n.y), title: n.title };
+    if ((n.description || []).length) o.description = n.description;   // empty or default values are not written
+    o.icon = n.icon; o.shape = n.shape; o.start = !!n.start;
     if (n.form && n.form !== 'circle') o.form = n.form;
-    if (n.kind !== 'normal') o.kind = n.kind;
-    if (n.kind === 'and') o.require = n.require;
-    o.cost = n.cost;
+    if (n.cost !== 1) o.cost = n.cost;
     if (n.max_level > 1) o.max_level = n.max_level;
     if (n.cost_step) o.cost_step = n.cost_step;
-    if (n.requires_prev_level > 1) o.requires_prev_level = n.requires_prev_level;
     if (n.requires_items.length) o.requires_items = n.requires_items.map(i => ({ item: i.item, count: i.count }));
     if (n.requires_attributes.length) o.requires_attributes = n.requires_attributes.map(a => ({ attribute: a.attribute, amount: a.amount }));
     if (n.recipes.length) o.recipes = n.recipes;
@@ -137,11 +231,11 @@ function treeToJSON(t) {
     if ((n.free_choice_if || []).length) o.free_choice_if = n.free_choice_if;
     if (n.cap_level > 0 && (n.cap_nodes || []).length) o.level_cap = { level: n.cap_level, requires_nodes: n.cap_nodes, ...(n.cap_count > 0 ? { requires_count: n.cap_count } : {}) };
     o.attributes = n.attributes.map(a => ({ attribute: a.attribute, amount: a.amount, operation: a.operation, ...(a.condition ? { condition: a.condition } : {}) }));
-    o.commands = n.commands;
-    o.refund_commands = n.refund_commands;
+    if ((n.commands || []).length) o.commands = n.commands;
+    if ((n.refund_commands || []).length) o.refund_commands = n.refund_commands;
     return o;
   });
-  const links = [...t.links.values()].map(l => (l.min_level > 0 ? [l.from, l.to, l.type, l.curve || 0, l.min_level] : l.curve ? [l.from, l.to, l.type, l.curve] : l.type === 'normal' ? [l.from, l.to] : [l.from, l.to, l.type]));
+  const links = [...t.links.values()].map(l => (l.curve ? [l.from, l.to, l.type, l.curve] : l.type === 'normal' ? [l.from, l.to] : [l.from, l.to, l.type]));
   return { title: t.title, icon: t.icon, background: t.background, ...(t.exclusive_group ? { exclusive_group: t.exclusive_group } : {}), ...(Object.keys(t.group_limits || {}).length ? { group_limits: t.group_limits } : {}), ...(choiceGroupsOut(t)), ...(t.requires_unlock ? { requires_unlock: true } : {}), ...(t.first_start_only ? { first_start_only: true } : {}), nodes, links };
 }
 const round1 = v => Math.round(v * 10) / 10;
@@ -280,8 +374,8 @@ function parseAttrLib(text) {
     });
   }
   const list = Array.isArray(data) ? data : (data.attributes || Object.entries(data).map(([id, v]) => (typeof v === 'string' ? { id, name: v } : { id, ...v })));
-  return list.map(e => (typeof e === 'string' ? { id: normId(e) } : { id: normId(e.id), name: e.name || '', amount: e.amount ?? 1, operation: OPS[e.operation] || 'add' }))
-    .map(e => ({ id: e.id, name: e.name || '', amount: e.amount ?? 1, operation: e.operation || 'add' }));
+  return list.map(e => (typeof e === 'string' ? { id: normId(e) } : { id: normId(e.id), name: e.name || '', amount: e.amount ?? 1, operation: OPS[e.operation] || 'add', verified: e.verified }))
+    .map(e => ({ id: e.id, name: e.name || '', amount: e.amount ?? 1, operation: e.operation || 'add', ...(e.verified === false ? { verified: false } : {}) }));
 }
 function parseItemLib(text) {
   text = text.trim();
@@ -328,23 +422,31 @@ const attrInfo = id => S.libs.attrs.find(a => a.id === id);
 /* ---------- minimal ZIP writer ("store" method, no dependencies) ---------- */
 const CRC_TABLE = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
 const crc32 = b => { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC_TABLE[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
-function makeZip(files) { // files: [{name, text}]
+async function deflateRaw(bytes) {
+  if (typeof CompressionStream !== 'function') return null;
+  const stream = new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+/** A .zip with every file compressed (deflate); a file that would not get smaller is stored as it is. */
+async function makeZip(files) { // files: [{name, text}] or [{name, bytes: Uint8Array}]
   const enc = new TextEncoder(), parts = [], central = [];
   const d = new Date();
   const time = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1);
   const date = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
   let offset = 0;
   for (const f of files) {
-    const name = enc.encode(f.name), data = enc.encode(f.text), crc = crc32(data);
+    const name = enc.encode(f.name), raw = f.bytes || enc.encode(f.text), crc = crc32(raw);
+    const packed = await deflateRaw(raw);
+    const method = packed && packed.length < raw.length ? 8 : 0, data = method === 8 ? packed : raw;
     const lh = new DataView(new ArrayBuffer(30));
-    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(8, 0, true);
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(8, method, true);
     lh.setUint16(10, time, true); lh.setUint16(12, date, true); lh.setUint32(14, crc, true);
-    lh.setUint32(18, data.length, true); lh.setUint32(22, data.length, true); lh.setUint16(26, name.length, true); lh.setUint16(28, 0, true);
+    lh.setUint32(18, data.length, true); lh.setUint32(22, raw.length, true); lh.setUint16(26, name.length, true); lh.setUint16(28, 0, true);
     parts.push(new Uint8Array(lh.buffer), name, data);
     const ch = new DataView(new ArrayBuffer(46));
     ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true);
-    ch.setUint16(12, time, true); ch.setUint16(14, date, true); ch.setUint32(16, crc, true);
-    ch.setUint32(20, data.length, true); ch.setUint32(24, data.length, true); ch.setUint16(28, name.length, true); ch.setUint32(42, offset, true);
+    ch.setUint16(10, method, true); ch.setUint16(12, time, true); ch.setUint16(14, date, true); ch.setUint32(16, crc, true);
+    ch.setUint32(20, data.length, true); ch.setUint32(24, raw.length, true); ch.setUint16(28, name.length, true); ch.setUint32(42, offset, true);
     central.push(new Uint8Array(ch.buffer), name);
     offset += 30 + name.length + data.length;
   }
@@ -433,13 +535,48 @@ async function saveToFolder() {
     } catch (e) { /* it no longer existed */ }
   }
   S.deleted = [];
+  // a datapack opened from a .zip and saved into a folder: its recipes, click recipes, pack.mcmeta... go there too
+  for (const [path, bytes] of S.extra) {
+    const parts = (dataIsRoot && path.startsWith('data/') ? path.slice(5) : path).split('/'), name = parts.pop();
+    if (dataIsRoot && path === 'pack.mcmeta') continue;
+    let dir = root;
+    try {
+      for (const part of parts) dir = await dir.getDirectoryHandle(part, { create: true });
+      try { await dir.getFileHandle(name); continue; } catch (e) { /* missing: write it */ }
+      const fh = await dir.getFileHandle(name, { create: true }), w = await fh.createWritable();
+      await w.write(bytes); await w.close();
+    } catch (e) { toast(_('Error while saving: {err}', { err: path + ': ' + e.message })); }
+  }
   return true;
 }
 
-function exportZip() {
-  const files = [{ name: 'pack.mcmeta', text: PACK_MCMETA }];
+/** Every file of the opened folder that is not a skill tree (folder mode), so an export keeps the recipes etc. */
+async function folderExtras(root) {
+  const out = new Map();
+  const walk = async (dir, prefix) => {
+    for await (const [name, h] of dir.entries()) {
+      const path = prefix + name;
+      if (h.kind === 'directory') { await walk(h, path + '/'); continue; }
+      if (TREE_RE.test(path)) continue;
+      const file = await h.getFile();
+      if (file.size <= MAX_ENTRY) out.set(path, new Uint8Array(await file.arrayBuffer()));
+    }
+  };
+  await walk(root, root.name === 'data' && !S.rootHasMeta ? 'data/' : '');
+  return out;
+}
+
+/** The whole datapack as a .zip: the trees plus every other file that came with it (recipes, click recipes,
+ *  pack.mcmeta, README...). Nothing that was not a tree is dropped. */
+async function exportZip() {
+  let extra = S.extra;
+  if (S.root) { try { extra = await folderExtras(S.root); } catch (e) { toast(_('Error while saving: {err}', { err: e.message })); } }
+  const trees = new Set(S.trees.map(treePath)), deleted = new Set(S.deleted.map(treePath));
+  const files = [];
+  if (!extra.has('pack.mcmeta')) files.push({ name: 'pack.mcmeta', text: PACK_MCMETA });
+  for (const [name, bytes] of extra) if (!trees.has(name) && !deleted.has(name) && !TREE_RE.test(name)) files.push({ name, bytes });
   for (const t of S.trees) files.push({ name: treePath(t), text: treeJSONText(t) });
-  download('waifing_datapack.zip', makeZip(files), 'application/zip');
+  download('waifing_datapack.zip', await makeZip(files), 'application/zip');
 }
 
 /* ---------- ZIP reader (stored + deflate) and tree discovery ---------- */
@@ -476,15 +613,16 @@ async function readZip(file) {
     const lho = dv.getUint32(off + 42, true);
     const path = dec.decode(buf.subarray(off + 46, off + 46 + nlen)).replace(/\\/g, '/');
     off += 46 + nlen + elen + clen;
-    if (path.endsWith('/') || !/\.json$/i.test(path) || usize > MAX_ENTRY || (flags & 1)) continue;
-    out.push({ path, read: async () => {
+    if (path.endsWith('/') || usize > MAX_ENTRY || (flags & 1)) continue;
+    const bytes = async () => {
       if (dv.getUint32(lho, true) !== 0x04034b50) throw new Error(_('Corrupt zip entry.'));
       const start = lho + 30 + dv.getUint16(lho + 26, true) + dv.getUint16(lho + 28, true);
       const raw = buf.subarray(start, start + csize);
-      if (method === 0) return new TextDecoder().decode(raw);
-      if (method === 8) return new TextDecoder().decode(await inflateRaw(raw));
+      if (method === 0) return raw.slice();
+      if (method === 8) return inflateRaw(raw);
       throw new Error(_('Unsupported zip compression method.'));
-    } });
+    };
+    out.push({ path, bytes, read: async () => new TextDecoder().decode(await bytes()) });
   }
   return out;
 }
@@ -492,7 +630,10 @@ async function readZip(file) {
 /** items: [{path, file, loose}] (from file pickers, folders, drops). Finds every skill tree inside:
  *  data/<ns>/waifingskilltree/trees/*.json anywhere in a path (so zips with a top-level folder work), or loose .json trees. */
 async function gatherTrees(items) {
-  const found = [], notes = [];
+  const found = [], notes = [], extras = new Map();
+  // datapack root of a path: what comes before "data/<ns>/..." or "pack.mcmeta" (zips may have a top folder)
+  const rootOf = path => { const m = /(?:^|\/)(data\/[^\/]+\/.+|pack\.mcmeta|pack\.png)$/i.exec(path); return m ? path.slice(0, path.length - m[1].length) : null; };
+  const folderRoots = new Set(items.filter(it => !it.loose && !/\.(zip|jar)$/i.test(it.path)).map(it => rootOf(it.path)).filter(r => r !== null));
   for (const it of items) {
     const isZip = /\.(zip|jar)$/i.test(it.path);
     if (isZip && !it.loose && (/\.jar$/i.test(it.path) || it.file.size > 20 * 1024 * 1024)) continue; // big folder scans: skip jars/huge zips
@@ -501,7 +642,25 @@ async function gatherTrees(items) {
       if (isZip) entries = await readZip(it.file);
       else if (/\.json$/i.test(it.path)) entries = [{ path: it.path, read: () => it.file.text() }];
     } catch (e) { notes.push(it.file.name + ': ' + e.message); continue; }
+    if (!isZip && !it.loose && !/\.json$/i.test(it.path)) {   // folder import: keep the other files of the datapack
+      const r = rootOf(it.path);
+      if (r !== null && folderRoots.has(r) && it.file.size <= MAX_ENTRY) extras.set(it.path.slice(r.length), new Uint8Array(await it.file.arrayBuffer()));
+      continue;
+    }
+    if (isZip) {   // the zip's own root: the folder above the first data/ or pack.mcmeta
+      const roots = entries.map(e => rootOf(e.path)).filter(r => r !== null).sort((a, b) => a.length - b.length);
+      const zr = roots.length ? roots[0] : null;
+      if (zr !== null) for (const e of entries) {
+        if (!e.path.startsWith(zr) || TREE_RE.test(e.path) || /\.(zip|jar)$/i.test(e.path)) continue;
+        try { extras.set(e.path.slice(zr.length), await e.bytes()); } catch (err) { notes.push(e.path + ': ' + err.message); }
+      }
+    } else if (!it.loose && !TREE_RE.test(it.path)) {   // a non-tree .json inside a folder (recipes...)
+      const r = rootOf(it.path);
+      if (r !== null && folderRoots.has(r)) extras.set(it.path.slice(r.length), new Uint8Array(await it.file.arrayBuffer()));
+      continue;
+    }
     for (const e of entries) {
+      if (!/\.json$/i.test(e.path)) continue;
       const m = TREE_RE.exec(e.path);
       if (!m && (isZip || !it.loose)) continue;      // zips/folders: only real datapack paths
       try {
@@ -514,5 +673,5 @@ async function gatherTrees(items) {
       } catch (err) { notes.push(e.path + ': ' + err.message); }
     }
   }
-  return { found, notes };
+  return { found, notes, extras };
 }

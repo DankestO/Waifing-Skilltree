@@ -10,8 +10,6 @@
   "waifingskilltree.node.cost": "Coste: %s puntos de habilidad",
   "waifingskilltree.msg.respec": "Habilidades reiniciadas.",
   "waifingskilltree.msg.not_available": "Aún no puedes tomar este nodo.",
-  "waifingskilltree.node.and_all": "Requiere todos los caminos conectados",
-  "waifingskilltree.node.and": "Requiere %s nodos conectados tomados",
   "waifingskilltree.node.wormhole": "Portal: conecta con un nodo lejano",
   "waifingskilltree.node.start": "Nodo de inicio",
   "waifingskilltree.msg.need_advancement": "Aún no has conseguido el logro necesario.",
@@ -24,7 +22,6 @@
   "waifingskilltree.node.recipes": "Desbloquea %s receta(s)",
   "waifingskilltree.node.command": "Desbloquea el comando %s",
   "waifingskilltree.node.level": "Nivel %s / %s",
-  "waifingskilltree.node.prev_level": "El nodo anterior debe estar a nivel %s",
   "waifingskilltree.node.maxed": "Nivel máximo",
   "waifingskilltree.node.per_level": " por nivel",
   "waifingskilltree.tip.upgrade": "Clic izquierdo: subir de nivel",
@@ -97,7 +94,7 @@
   "waifingskilltree.search.none": "Sin resultados",
   "waifingskilltree.buy": "%s niv.",
   "waifingskilltree.buy.tip": "Comprar 1 punto de habilidad por %s niveles de experiencia.\nCada compra cuesta 1 nivel más que la anterior (1, 2, 3, 4…).",
-  "waifingskilltree.lines.tip": "Mostrar todas las conexiones (tecla L).\nApagado: solo resaltan tu camino y lo que puedes comprar.",
+  "waifingskilltree.lines.tip": "Ocultar conexiones lejanas: los enlaces largos plateados y morados quedan ocultos hasta que llegues a uno de sus extremos o pases el ratón por encima.",
   "waifingskilltree.screen.begin": "Elige un nodo con estrella dorada para empezar",
   "waifingskilltree.msg.bought": "Has comprado 1 punto de habilidad por %s niveles (%s disponibles)",
   "waifingskilltree.msg.buy_no_levels": "Necesitas %s niveles para comprar un punto (tienes %s).",
@@ -113,7 +110,6 @@
   "waifingskilltree.node.group_bonus": "+%s al límite de %s",
   "waifingskilltree.node.choice_closed": "Elegiste otro camino: %s",
   "waifingskilltree.node.choice_open": "Elección: al cogerlo se cierran los otros caminos de esta bifurcación",
-  "waifingskilltree.node.link_level": "Requiere %s a nivel %s",
   "waifingskilltree.node.choice_bonus": "+%s elección más en %s",
   "waifingskilltree.node.choice_pool_bonus": "+%s elección extra compartida por las elecciones de %s",
   "waifingskilltree.node.choice_pool": "Usa una elección extra de %s (quedan %s)",
@@ -127,5 +123,6 @@
   "waifingskilltree.attrs.hint": "Clic: desactivar/activar  * = condicional",
   "waifingskilltree.tip.shift": "Mantén Shift: requisitos",
   "waifingskilltree.node.requirements": "Requisitos",
-  "waifingskilltree.node.req_advancement": "Logro: %s"
+  "waifingskilltree.node.req_advancement": "Logro: %s",
+  "waifingskilltree.node.req_level": "nivel %s"
 }

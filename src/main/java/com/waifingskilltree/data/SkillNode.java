@@ -15,8 +15,8 @@ public class SkillNode {
     public static final String SMALL = "small", MEDIUM = "medium", LARGE = "large";
     // Outline of the node: round (default) or a diamond (rhombus).
     public static final String CIRCLE = "circle", SQUARE = "square", DIAMOND = "diamond", STAR = "star";
-    // Behaviour: normal; and = needs several taken neighbours.
-    public static final String NORMAL = "normal", AND = "and";
+    /** Old "kind": "and" nodes (need several taken neighbours): converted to required nodes when the tree loads. */
+    public static final String AND = "and";
 
     public String id;
     public float x, y;
@@ -26,9 +26,8 @@ public class SkillNode {
     public String shape = SMALL;
     /** circle (default), square, diamond or star: only changes how the node is drawn. */
     public String form = CIRCLE;
-    public String kind = NORMAL;
-    /** For kind=and: how many incoming neighbours must be taken. */
-    public int require = 2;   // AND nodes: connected nodes needed; 0 = all of them
+    /** Old AND node: how many neighbours it needed (0 = all of them), -1 = not an AND node. Only read while loading. */
+    public transient int legacyAnd = -1;
     /** Optional color (#RRGGBB) to tell parts of the tree apart; empty = no tint. */
     public String color = "";
     /** Explicit start flag (independent of the visual size). The player may begin at any start node. */
@@ -37,8 +36,6 @@ public class SkillNode {
     public int maxLevel = 1;
     /** Extra cost added per additional level: level k costs {@code cost + (k-1) * costStep}. */
     public int costStep = 0;
-    /** Minimum level the connected previous node(s) must have before this node can be taken. */
-    public int prevLevel = 1;
     /** Items handed over to the tree when the first level is taken. */
     public List<ItemReq> items = new ArrayList<>();
     /** Minimum attribute values the player must have to take the first level (never re-checked afterwards). */
@@ -126,8 +123,6 @@ public class SkillNode {
         icon = o.icon;
         shape = o.shape;
         form = o.form;
-        kind = o.kind;
-        require = o.require;
         cost = o.cost;
         color = o.color;
         advancements = new ArrayList<>(o.advancements);
@@ -143,7 +138,6 @@ public class SkillNode {
         start = o.start;
         maxLevel = o.maxLevel;
         costStep = o.costStep;
-        prevLevel = o.prevLevel;
         items = new ArrayList<>(o.items);
         attrReqs = new ArrayList<>(o.attrReqs);
         recipes = new ArrayList<>(o.recipes);
@@ -174,12 +168,9 @@ public class SkillNode {
         o.addProperty("shape", shape);
         if (!CIRCLE.equals(form)) o.addProperty("form", form);
         o.addProperty("start", start);
-        if (!NORMAL.equals(kind)) o.addProperty("kind", kind);
-        if (AND.equals(kind)) o.addProperty("require", require);
         o.addProperty("cost", cost);
         if (maxLevel > 1) o.addProperty("max_level", maxLevel);
         if (costStep != 0) o.addProperty("cost_step", costStep);
-        if (prevLevel > 1) o.addProperty("requires_prev_level", prevLevel);
         if (!items.isEmpty()) {
             JsonArray ia = new JsonArray();
             for (ItemReq r : items) {
@@ -249,7 +240,6 @@ public class SkillNode {
         n.start = o.has("start") ? o.get("start").getAsBoolean() : LARGE.equals(n.shape);
         if (o.has("max_level")) n.maxLevel = Math.max(1, o.get("max_level").getAsInt());
         if (o.has("cost_step")) n.costStep = o.get("cost_step").getAsInt();
-        if (o.has("requires_prev_level")) n.prevLevel = Math.max(1, o.get("requires_prev_level").getAsInt());
         if (o.has("requires_items")) {
             for (JsonElement e : o.getAsJsonArray("requires_items")) {
                 if (e.isJsonPrimitive()) { n.items.add(new ItemReq(e.getAsString(), 1)); continue; }
@@ -269,8 +259,8 @@ public class SkillNode {
         n.unlockTrees = readStrings(o, "unlock_trees");
         if (o.has("group")) n.group = o.get("group").getAsString().trim();
         if (o.has("group_bonus")) o.getAsJsonObject("group_bonus").entrySet().forEach(e -> n.groupBonus.put(e.getKey(), e.getValue().getAsInt()));
-        if (o.has("kind")) n.kind = AND.equals(o.get("kind").getAsString()) ? AND : NORMAL;   // old "wormhole" nodes are normal now
-        if (o.has("require")) n.require = Math.max(0, o.get("require").getAsInt());   // 0 = every connected path
+        if (o.has("kind") && AND.equals(o.get("kind").getAsString()))   // old AND node: becomes required nodes (SkillTree.fromJson)
+            n.legacyAnd = o.has("require") ? Math.max(0, o.get("require").getAsInt()) : 2;
         if (o.has("cost")) n.cost = o.get("cost").getAsInt();
         if (o.has("color")) n.color = o.get("color").getAsString();
         n.advancements = readStrings(o, "requires_advancements");
@@ -289,6 +279,19 @@ public class SkillNode {
         n.commands = readStrings(o, "commands");
         n.refundCommands = readStrings(o, "refund_commands");
         return n;
+    }
+
+    /** An entry of requires_nodes / level_cap: "id" or "id:level". The node id. */
+    public static String reqId(String entry) {
+        int i = entry.lastIndexOf(':');
+        return i < 0 ? entry.trim() : entry.substring(0, i).trim();
+    }
+
+    /** An entry of requires_nodes / level_cap: "id" or "id:level". The level it needs (1 when none is written). */
+    public static int reqLevel(String entry) {
+        int i = entry.lastIndexOf(':');
+        if (i < 0) return 1;
+        try { return Math.max(1, Integer.parseInt(entry.substring(i + 1).trim())); } catch (NumberFormatException e) { return 1; }
     }
 
     private static JsonArray strings(List<String> l) {

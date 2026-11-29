@@ -26,15 +26,8 @@ public final class SkillRules {
             }
         }
         if (chosenSibling(t, n, level) != null) return false;   // another option of the same choice was picked
-        int count = 0, links = 0;
-        for (SkillTree.Link l : t.incomingLinks(n.id)) { links++; if (level.applyAsInt(l.other(n.id)) >= minLevelOf(n, l)) count++; }
-        int need = SkillNode.AND.equals(n.kind) ? (n.require <= 0 ? Math.max(1, links) : n.require) : 1;
-        return count >= need;
-    }
-
-    /** Level the other end of {@code l} needs before {@code n} can be reached through it (the node's prev_level or the link's min_level). */
-    public static int minLevelOf(SkillNode n, SkillTree.Link l) {
-        return Math.max(1, Math.max(n.prevLevel, l.minLevel));
+        for (SkillTree.Link l : t.incomingLinks(n.id)) if (level.applyAsInt(l.other(n.id)) > 0) return true;   // reached through a taken neighbour
+        return false;
     }
 
     /**
@@ -139,7 +132,7 @@ public final class SkillRules {
     public static boolean levelAllowed(SkillNode n, int nextLevel, ToIntFunction<String> level) {
         if (n.capLevel <= 0 || n.capNodes.isEmpty() || nextLevel <= n.capLevel) return true;
         int have = 0;
-        for (String id : n.capNodes) if (level.applyAsInt(id) > 0) have++;
+        for (String e : n.capNodes) if (level.applyAsInt(SkillNode.reqId(e)) >= SkillNode.reqLevel(e)) have++;
         return have >= n.capNodeCount();
     }
 
@@ -158,7 +151,7 @@ public final class SkillRules {
     public static boolean requiredNodesMet(SkillNode n, ToIntFunction<String> level) {
         if (n.requiresNodes.isEmpty()) return true;
         int have = 0;
-        for (String id : n.requiresNodes) if (level.applyAsInt(id) > 0) have++;
+        for (String e : n.requiresNodes) if (level.applyAsInt(SkillNode.reqId(e)) >= SkillNode.reqLevel(e)) have++;   // "id" or "id:level"
         return have >= n.requiredNodeCount();
     }
 

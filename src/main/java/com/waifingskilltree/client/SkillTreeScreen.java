@@ -56,7 +56,8 @@ public class SkillTreeScreen extends Screen {
     private enum State {TAKEN, AVAILABLE, LOCKED}
 
     /** Line display: PATH = only the player's path and what they can reach stand out; ALL = every line visible. */
-    private static boolean allLines = false;
+    /** Button: hide the long links (silver jumps and violet portals) until you reach one of their ends. */
+    private static boolean hideFar = false;
     /** View per tree (pan x, pan y, zoom), kept while the game runs. */
     private static final Map<String, float[]> VIEWS = new HashMap<>();
 
@@ -179,9 +180,9 @@ public class SkillTreeScreen extends Screen {
         }
         ptsRight = x;                  // the points panel is drawn by the HUD, glued to the left of the buy button
         x -= ptsWidth() + 6 + 20;
-        linesBtn = addRenderableWidget(new StyledButton(x, y, 20, 20, b -> allLines = !allLines, (g, bx, by, w, h, hov, act) -> {
-            // glyph: three nodes joined by lines; gold when every line is shown
-            int c = allLines ? GOLD : (hov ? 0xFFC8D0E0 : 0xFF7F889C);
+        linesBtn = addRenderableWidget(new StyledButton(x, y, 20, 20, b -> hideFar = !hideFar, (g, bx, by, w, h, hov, act) -> {
+            // glyph: three nodes joined by lines; gold while the far links are hidden
+            int c = hideFar ? GOLD : (hov ? 0xFFC8D0E0 : 0xFF7F889C);
             g.fill(bx + 5, by + 13, bx + 10, by + 14, c);
             g.fill(bx + 10, by + 6, bx + 11, by + 14, c);
             g.fill(bx + 10, by + 6, bx + 15, by + 7, c);
@@ -242,7 +243,7 @@ public class SkillTreeScreen extends Screen {
     /** Text a node can be found by: title, description, icon, attributes (ids, names and the "+2 Max Health" line), recipes, commands. */
     private String haystack(SkillNode n) {
         StringBuilder sb = new StringBuilder();
-        sb.append(n.id).append(' ').append(n.title).append(' ').append(String.join(" ", n.description)).append(' ').append(n.icon).append(' ').append(n.kind);
+        sb.append(n.id).append(' ').append(n.title).append(' ').append(String.join(" ", n.description)).append(' ').append(n.icon);
         if (n.isStart()) sb.append(" start inicio");
         if (keystone(n)) sb.append(" keystone");
         if (!n.group.isEmpty()) sb.append(' ').append(n.group.replace('_', ' '));
@@ -443,6 +444,9 @@ public class SkillTreeScreen extends Screen {
         g.pose().popPose();
         if (overAttrs) hovered = null;
 
+        // tooltips above everything: the HUD (points, search count) sits at z 400, the same depth vanilla tooltips use
+        g.pose().pushPose();
+        g.pose().translate(0, 0, 500);
         if (hovered != null && t != null) g.renderComponentTooltip(font, tooltip(t, hovered), mx, my);
         int tab = tabAt(mx, my);
         if (tab >= 0) {
@@ -452,6 +456,7 @@ public class SkillTreeScreen extends Screen {
             if (!ClientTrees.treeAllowed(tt)) tl.add(Component.translatable("waifingskilltree.tab.locked").withStyle(ChatFormatting.RED));
             g.renderComponentTooltip(font, tl, mx, my);
         }
+        g.pose().popPose();
     }
 
     private void drawHud(GuiGraphics g, @Nullable SkillTree t) {
@@ -541,7 +546,6 @@ public class SkillTreeScreen extends Screen {
             float a = st == State.TAKEN ? 0.16f : 0.09f;
             disc(n.x, n.y, st == State.TAKEN ? 70 : 58, withAlpha(c, a), withAlpha(c, 0), 0, 0);
         }
-        drawGrid(left + margin, right - margin, top + margin, bottom - margin);
         drawLinks(t, left, right, top, bottom);
         end();
 
@@ -552,8 +556,8 @@ public class SkillTreeScreen extends Screen {
 
         // ---- pass 3: item icons
         for (SkillNode n : visible) {
-            float s = keystone(n) ? 1.3f : switch (n.shape) {
-                case SkillNode.LARGE -> 1.25f;
+            float s = keystone(n) ? 1.55f : switch (n.shape) {
+                case SkillNode.LARGE -> 1.5f;
                 case SkillNode.MEDIUM -> 1.0f;
                 default -> 0.78f;
             };
@@ -605,7 +609,7 @@ public class SkillTreeScreen extends Screen {
         end();
         g.pose().popPose();
 
-        // ---- pass 5: text (levels, AND counters, names of notables when zoomed in)
+        // ---- pass 5: text (levels, names of notables when zoomed in)
         g.pose().pushPose();
         g.pose().translate(0, 0, 280);
         for (float[] bdg : levelBadges) small(g, "\u2265" + (int) bdg[2], bdg[0], bdg[1] - 2.6f, 0.6f, bdg[3] > 0 ? 0xFF9FF0B8 : 0xFFFFD08A);
@@ -616,7 +620,6 @@ public class SkillTreeScreen extends Screen {
                 String lv = cur + "/" + n.maxLevel();
                 small(g, lv, n.x + fr * 0.62f, n.y + fr * 0.62f - 2.4f, 0.6f, cur >= n.maxLevel() ? GOLD_TXT : 0xFF9FF0B8);
             }
-            if (SkillNode.AND.equals(n.kind)) small(g, "&" + (n.require <= 0 ? t.incomingLinks(n.id).size() : n.require), n.x + n.radius() * 0.55f, n.y + n.radius() * 0.35f, 0.75f, 0xFFFFE97A);
             boolean notable = keystone(n) || !SkillNode.SMALL.equals(n.shape);
             if (zoom >= 1.15f && notable && n.title != null && !n.title.isEmpty()) {
                 small(g, n.title, n.x, n.y + fr + 4, 0.55f, state(t, n) == State.LOCKED ? 0xFF8C93A6 : 0xFFE8DDB8);
@@ -667,7 +670,7 @@ public class SkillTreeScreen extends Screen {
 
                 int c; float th; boolean dashed = false, halo = false;
                 if (portal || bridge) {           // thick band with marching dashes: violet portal (500+), silver bridge (250-500)
-                    if (portal && !(ta || tb || hover) && !allLines) continue;   // portals stay hidden until you reach one end or hover it
+                    if (hideFar && !(ta || tb || hover)) continue;   // "hide far links": jumps and portals wait until you reach one end or hover it
                     boolean closed = SkillTree.CHOICE.equals(link.type) && !tb && SkillRules.chosenSibling(t, b, id -> ClientTrees.level(t.id, id)) != null;
                     float wa = closed ? 0.12f : ta && tb ? 0.95f : hover ? 0.9f : (ta || tb) ? 0.55f + 0.3f * glow : bright ? 0.7f : portal ? 0.4f : 0.3f;
                     int col = portal ? WORM : BRIDGE_COL;
@@ -677,10 +680,6 @@ public class SkillTreeScreen extends Screen {
                         typeArrow(link, a, b, ac, 7f, 0.15f);
                         typeArrow(link, a, b, ac, 7f, 0.85f);
                     }
-                    if (link.minLevel > 0) {
-                        float[] p = curvePoint(a.x, a.y, b.x, b.y, link.curve, 0.3f);
-                        levelBadges.add(new float[]{p[0], p[1], link.minLevel, ClientTrees.level(t.id, link.from) >= link.minLevel ? 1 : 0});
-                    }
                     continue;
                 } else if (SkillTree.CHOICE.equals(link.type)) {   // cyan double arrows: "pick one of these"
                     boolean closed = !tb && SkillRules.chosenSibling(t, b, id -> ClientTrees.level(t.id, id)) != null;
@@ -688,7 +687,7 @@ public class SkillTreeScreen extends Screen {
                     else if (ta && tb) { c = CHOICE_COL; th = 3.4f; halo = true; }
                     else if (bright) { c = lerp(0x9955C8EE, 0xFFC8F2FF, glow); th = 2.6f; if (hover) c = 0xEEC8F2FF; }
                     else if (ta || tb) { c = 0x772A8AA8; th = 2f; }
-                    else { c = withAlpha(CHOICE_COL, allLines ? 0.45f : 0.18f); th = allLines ? 2f : 1.8f; }
+                    else { c = withAlpha(CHOICE_COL, 0.45f); th = 2f; }
                 } else if (ta && tb) {
                     c = GOLD; th = 3.4f; halo = true;
                 } else if (bright) {              // frontier: what the player can buy next, breathing
@@ -696,17 +695,13 @@ public class SkillTreeScreen extends Screen {
                     if (hover) c = 0xEEFFFFFF;
                 } else if (ta || tb) {            // leads from the path to something still locked
                     c = 0x66B89A50; th = 2f;
-                } else {                          // unrelated: almost transparent
-                    c = withAlpha(PATH_DIM, allLines ? 0.4f : 0.11f); th = allLines ? 2f : 1.6f;
+                } else {                          // unrelated: visible on any background, but quieter than the path
+                    c = withAlpha(PATH_DIM, 0.4f); th = 2f;
                 }
                 curve(a.x, a.y, b.x, b.y, link.curve, th, c, dashed, halo);
                 if (link.directed() && alpha(c) > 0x18) {   // one way: amber arrow; choice: double cyan arrow
                     int ac = SkillTree.CHOICE.equals(link.type) ? c : lerp(c, ONEWAY_COL, 0.6f);
                     typeArrow(link, a, b, withAlpha(ac, Math.max(alpha(c), 0x50) / 255f), bright ? 6.5f : 5f);
-                }
-                if (link.minLevel > 0 && (bright || ta || tb || allLines || hover)) {   // "needs level N of the origin" badge
-                    float[] p = curvePoint(a.x, a.y, b.x, b.y, link.curve, 0.3f);
-                    levelBadges.add(new float[]{p[0], p[1], link.minLevel, ClientTrees.level(t.id, link.from) >= link.minLevel ? 1 : 0});
                 }
             }
         }
@@ -918,7 +913,6 @@ public class SkillTreeScreen extends Screen {
         if (n.maxLevel() > 1) tip.add(Component.translatable("waifingskilltree.node.level", cur, n.maxLevel()).withStyle(ChatFormatting.YELLOW));
 
         // ------------------------------------------------ requirements (Shift)
-        if (SkillNode.AND.equals(n.kind)) req(req, n.require <= 0 ? Component.translatable("waifingskilltree.node.and_all") : Component.translatable("waifingskilltree.node.and", n.require), null);
         if ((conn.getOrDefault(n.id, 0) & 2) != 0) req(req, Component.translatable("waifingskilltree.node.wormhole"), null);
         if (!n.advancements.isEmpty()) {
             boolean met = cur > 0 || !ClientTrees.isGated(t.id, n.id);
@@ -926,19 +920,25 @@ public class SkillTreeScreen extends Screen {
         }
         if (!n.requiresNodes.isEmpty()) {
             StringBuilder sb = new StringBuilder();
-            for (String id : n.requiresNodes) {
+            for (String e : n.requiresNodes) {   // "id" or "id:level"
+                String id = SkillNode.reqId(e); int need = SkillNode.reqLevel(e);
                 SkillNode r = t.nodes.get(id);
                 if (sb.length() > 0) sb.append(", ");
-                sb.append(r != null ? r.title : id).append(ClientTrees.level(t.id, id) > 0 ? " ✔" : " ✘");
+                sb.append(r != null ? r.title : id);
+                if (need > 1) sb.append(" (").append(Component.translatable("waifingskilltree.node.req_level", need).getString()).append(')');
+                sb.append(ClientTrees.level(t.id, id) >= need ? " ✔" : " ✘");
             }
             req(req, Component.translatable("waifingskilltree.node.requires_nodes", n.requiredNodeCount(), sb.toString()), SkillRules.requiredNodesMet(n, lv));
         }
         if (n.capLevel > 0 && !n.capNodes.isEmpty() && n.capLevel < n.maxLevel()) {   // "Levels 6-10: need 2 of: Warlord, Archmage..."
             StringBuilder sb = new StringBuilder();
-            for (String id : n.capNodes) {
+            for (String e : n.capNodes) {
+                String id = SkillNode.reqId(e); int need = SkillNode.reqLevel(e);
                 SkillNode r = t.nodes.get(id);
                 if (sb.length() > 0) sb.append(", ");
-                sb.append(r != null ? r.title : id).append(ClientTrees.level(t.id, id) > 0 ? " ✔" : "");
+                sb.append(r != null ? r.title : id);
+                if (need > 1) sb.append(" (").append(Component.translatable("waifingskilltree.node.req_level", need).getString()).append(')');
+                sb.append(ClientTrees.level(t.id, id) >= need ? " ✔" : "");
             }
             req(req, Component.translatable("waifingskilltree.node.level_cap", n.capLevel + 1, n.maxLevel(), n.capNodeCount(), sb.toString()),
                     SkillRules.levelAllowed(n, n.capLevel + 1, lv));
@@ -964,7 +964,6 @@ public class SkillTreeScreen extends Screen {
                         have >= r.count() || minecraft.player.getAbilities().instabuild);
             }
         }
-        if (n.prevLevel > 1) req(req, Component.translatable("waifingskilltree.node.prev_level", n.prevLevel), null);
         boolean freeNow = false;
         if (!n.freeChoiceIf.isEmpty()) {   // "Free choice: you have Archmage" / "Free choice if you have: Archmage"
             String f = SkillRules.freeBy(n, lv);
@@ -1006,11 +1005,6 @@ public class SkillTreeScreen extends Screen {
                         int left = SkillRules.choicePoolLimit(t, pool, lv) - SkillRules.choicePoolUsed(t, pool, lv);
                         req(req, Component.translatable("waifingskilltree.node.choice_pool", groupName(pool), left), null);
                     } else req(req, Component.translatable("waifingskilltree.node.choice_open"), null);
-                }
-                if (l.minLevel > 0) {
-                    SkillNode from = t.nodes.get(l.other(n.id));
-                    req(req, Component.translatable("waifingskilltree.node.link_level", from != null ? from.title : l.other(n.id), l.minLevel),
-                            ClientTrees.level(t.id, l.other(n.id)) >= l.minLevel);
                 }
             }
         }
@@ -1366,10 +1360,6 @@ public class SkillTreeScreen extends Screen {
         if (search != null && (key == 70 && (mods & 2) != 0 || key == 47)) {   // Ctrl+F or "/" focus the search
             setFocused(search);
             search.setFocused(true);
-            return true;
-        }
-        if (key == 76) {            // L: toggle lines
-            allLines = !allLines;
             return true;
         }
         return super.keyPressed(key, scan, mods);

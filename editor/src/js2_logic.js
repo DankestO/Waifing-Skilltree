@@ -12,6 +12,7 @@ function commit() {
   const t = S.cur;
   if (!t) return;
   if (S.mirrorJob) { const job = S.mirrorJob; S.mirrorJob = null; try { job(); } catch (e) { console.error(e); } }
+  syncIds(t);   // node ids follow their names
   t.history.push(snapshot(t));
   if (t.history.length > 250) t.history.shift();
   t.future.length = 0;
@@ -105,12 +106,11 @@ function snapPoint(x, y, flip) {
 
 function createNode(t, x, y, template) {
   // size is purely visual; what a node does (attributes, commands, recipes...) is chosen in the inspector
-  const props = template ? cloneProps(template) : { shape: $('#newShape').value, kind: $('#newKind').value, start: $('#newStart').checked, form: (typeof addState !== 'undefined' && addState.form) || 'circle' };
+  const props = template ? cloneProps(template) : { shape: $('#newShape').value, kind: 'normal', start: $('#newStart').checked, form: (typeof addState !== 'undefined' && addState.form) || 'circle' };
   if (!template) {
     props.cost = 1;
     props.title = props.start ? _('Start') : _('Node');
     props.icon = props.start ? 'minecraft:nether_star' : 'minecraft:paper';
-    if (props.kind === 'and') { props.icon = 'minecraft:redstone_torch'; props.title = _('Merge'); }
     const nc = $('#newColor')?.value; if (nc) props.color = nc;
   }
   const n = newNode(freshId(t), x, y, props);
@@ -211,18 +211,15 @@ function colorizeBranches(t) {
 }
 
 /* ---------- validation ---------- */
-/** lv: Map node id -> level. A node needs its connected previous node(s) at level >= requires_prev_level. */
+/** lv: Map node id -> level. A node is reached through any taken neighbour. */
 function canTake(t, n, lv) {
   if (n.start) return true;
-  const min = Math.max(1, n.requires_prev_level || 1);
-  let c = 0;
-  for (const l of t.links.values()) {   // every link that can bring the player here; a link may ask for more levels (min_level)
+  for (const l of t.links.values()) {   // every link that can bring the player here
     if (l.from !== n.id && l.to !== n.id) continue;
     if (isDirected(l) && l.to !== n.id) continue;
-    const o = l.from === n.id ? l.to : l.from;
-    if ((lv.get(o) || 0) >= Math.max(min, l.min_level || 0)) c++;
+    if ((lv.get(l.from === n.id ? l.to : l.from) || 0) > 0) return true;
   }
-  return c >= (n.kind === 'and' ? (n.require > 0 ? n.require : Math.max(1, incoming(t, n.id).size)) : 1);
+  return false;
 }
 function validSet(t, ids) {
   const ok = new Map();   // assumes every node is levelled to its max_level
@@ -274,16 +271,14 @@ function validateTree(t) {
   for (const n of nodes) {
     if (!reach.has(n.id)) add('warn', _('"{title}" ({id}) cannot be reached from the starts.', { title: n.title, id: n.id }), n.id);
     if (n.max_level < 1 || n.cost_step < -n.cost) add('error', _('"{title}" ({id}) has an invalid max level or cost step.', { title: n.title, id: n.id }), n.id);
-    if (!n.start && n.requires_prev_level > 1 && ![...incoming(t, n.id)].some(i => (t.nodes.get(i)?.max_level || 1) >= n.requires_prev_level)) add('error', _('"{title}" ({id}) needs a previous node at level {lv}, but none of its neighbors can reach that level.', { title: n.title, id: n.id, lv: n.requires_prev_level }), n.id);
-    for (const id of n.requires_nodes || []) if (!t.nodes.has(id)) add('warn', _('Required node "{id}" does not exist.', { id }), n.id);
+    for (const e of n.requires_nodes || []) { const id = reqId(e), r = t.nodes.get(id); if (!r) add('warn', _('Required node "{id}" does not exist.', { id }), n.id); else if (reqLevel(e) > (r.max_level || 1)) add('error', _('"{id}" needs "{req}" at level {lv}, but that node only goes up to level {max}.', { id: n.id, req: id, lv: reqLevel(e), max: r.max_level || 1 }), n.id); }
     for (const id of n.free_choice_if || []) if (!t.nodes.has(id)) add('warn', _('Node "{id}" in "Free choice if you have" does not exist.', { id }), n.id);
-    for (const id of n.cap_nodes || []) if (!t.nodes.has(id)) add('warn', _('Node "{id}" in "Higher levels need" does not exist.', { id }), n.id);
+    for (const id of (n.cap_nodes || []).map(reqId)) if (!t.nodes.has(id)) add('warn', _('Node "{id}" in "Higher levels need" does not exist.', { id }), n.id);
     if (n.cap_level > 0 && (n.cap_nodes || []).length && n.cap_level >= (n.max_level || 1)) add('info', _('"{id}": the level cap ({c}) is not below the max level, so it does nothing.', { id: n.id, c: n.cap_level }), n.id);
     for (const r of n.recipes) if (!/^[a-z0-9_.-]+:[a-z0-9_.\/-]+$/.test(r)) add('warn', _('Recipe id "{r}" ({id}) should look like mod:recipe_name.', { r, id: n.id }), n.id);
     for (const r of n.click_recipes || []) if (!/^[a-z0-9_.-]+:[a-z0-9_.\/-]+$/.test(r)) add('warn', _('Right-click recipe id "{r}" ({id}) should look like namespace:file_name.', { r, id: n.id }), n.id);
     { const fine = n.attributes.filter(a => Math.abs(Number(a.amount) * 100 - Math.round(Number(a.amount) * 100)) > 1e-6);
       if (fine.length) add('info', _('"{id}" has amounts with more than 2 decimals ({v}). Values like 0.01 are easier to read.', { id: n.id, v: fine.map(a => a.amount).join(', ') }), n.id); }
-    for (const l of t.links.values()) if (l.from === n.id && l.min_level > (n.max_level || 1)) add('error', _('A link from "{id}" needs level {lv}, but that node only goes up to level {max}.', { id: n.id, lv: l.min_level, max: n.max_level || 1 }), n.id);
     { const ch = [...t.links.values()].filter(l => l.type === 'choice' && l.from === n.id).length; if (ch && ((t.choice_limits || {})[n.id] ?? 1) === 0) { const g = (t.choice_groups || {})[n.id];
       if (![...t.nodes.values()].some(o => (o.group_bonus || {})['choice:' + n.id] > 0 || (g && (o.group_bonus || {})['choices:' + g] > 0))) add('warn', _('The choice of "{id}" allows 0 picks and no node opens it: its options can never be taken.', { id: n.id }), n.id); }
     if (ch === 1) add('info', _('"{id}" has only one choice link: a choice needs at least two options.', { id: n.id }), n.id); }
@@ -300,12 +295,12 @@ function validateTree(t) {
     }
     for (const c of n.unlock_commands) if (c.startsWith('/')) add('info', _('Unlocked command with a leading "/" in {id}: the slash is ignored.', { id: n.id }), n.id);
     if (n.cost < 0) add('error', _('"{title}" ({id}) has a negative cost.', { title: n.title, id: n.id }), n.id);
-    if (n.kind === 'and' && n.require > 0 && incoming(t, n.id).size < n.require) add('error', _('"{title}" ({id}) requires {req} neighbors but only has {have} incoming links.', { title: n.title, id: n.id, req: n.require, have: incoming(t, n.id).size }), n.id);
     if (!/^[a-z0-9_.:\/-]+$/.test(n.icon) || !n.icon.includes(':')) add('warn', _('Doubtful icon format in {id}: "{icon}" (use mod:item).', { id: n.id, icon: n.icon }), n.id);
     if (S.tex.size && !S.tex.has(n.icon) && !n.icon.startsWith('minecraft:')) add('info', _('Icon "{icon}" ({id}) is not in the loaded textures.', { icon: n.icon, id: n.id }), n.id);
     for (const a of n.attributes) {
       if (a.condition) condProblems(a.condition).forEach(m => add('error', _('Attribute condition in {id}: {m}', { id: n.id, m }), n.id));
       if (!attrInfo(a.attribute)) add('info', _('Attribute "{attr}" ({id}) is not in the library: make sure its mod is installed.', { attr: a.attribute, id: n.id }), n.id);
+      else if (attrInfo(a.attribute).verified === false) add('info', _('Attribute "{attr}" ({id}) is not checked yet (Settings → Attribute library).', { attr: a.attribute, id: n.id }), n.id);
       if (!Number.isFinite(a.amount)) add('error', _('Invalid amount in {id} ({attr}).', { id: n.id, attr: a.attribute }), n.id);
     }
     for (const c of n.commands) if (c.startsWith('/')) add('info', _('Command with a leading "/" in {id}: the slash is ignored.', { id: n.id }), n.id);

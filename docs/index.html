@@ -224,32 +224,137 @@ ol.explain{margin:6px 0 4px;padding-left:18px;line-height:1.45}
 .lkmodes button{flex:1;padding:5px 4px;font-size:11.5px}
 .lkmodes button.on{border-color:var(--accent);background:#2e2a1c;color:var(--accent)}
 
+/* ===================== redesign (2026-11) ===================== */
+:root{
+  --bg:#0E1118; --panel:#131823; --panel2:#1A2030; --line:#2C3446; --text:#E6E8EE; --muted:#9AA3B5;
+  --accent:#E0B45A; --accent2:#6aa9ff; --field:#0E1118;
+  --font:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+input,select,textarea{background:var(--field);border-color:var(--line);border-radius:8px}
+button{border-radius:8px}
+label{letter-spacing:.02em}
+/* top bar */
+#top{flex-wrap:nowrap;gap:8px;padding:8px 12px;background:var(--panel);border-bottom:1px solid #232A38;height:52px}
+#top .brand{font-size:14px;white-space:nowrap}
+#top .grow{flex:1}
+#top .tb{height:34px;display:inline-flex;align-items:center;gap:6px;padding:0 12px;white-space:nowrap}
+#top .tb.sq{width:34px;justify-content:center;padding:0}
+#top .ico{opacity:.85}
+#top .badge{background:#E07A5A;color:#1A0B06;border-radius:10px;padding:0 7px;font-size:11px;font-weight:700}
+#top .searchbox{display:flex;align-items:center;gap:6px;margin:0;height:34px;padding:0 10px;width:210px;border:1px solid var(--line);border-radius:8px;background:var(--field);text-transform:none;letter-spacing:0;font-size:13px;color:var(--muted)}
+#top .searchbox input{border:0;background:transparent;padding:0;outline:none}
+#top .searchbox:focus-within{outline:2px solid var(--accent2)}
+#tabs{display:flex;gap:2px;padding:3px;background:var(--field);border:1px solid #232A38;border-radius:9px;overflow-x:auto;max-width:46vw;flex:none}
+.tab{border:0;border-radius:7px;background:transparent;padding:5px 11px;color:var(--muted)}
+.tab.active{background:#232A38;color:#fff;font-weight:600}
+.tab small{opacity:.6}
+/* dropdown menus (Open, Settings) */
+.menu-wrap{position:relative}
+.dropdown{position:absolute;top:40px;left:0;z-index:60;min-width:220px;display:flex;flex-direction:column;gap:4px;padding:8px;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 30px #0008}
+.dropdown.right{left:auto;right:0}
+.dropdown[hidden]{display:none}
+.dropdown button{text-align:left;width:100%}
+.dropdown .dd-label{margin:2px 2px 0}
+/* layout: tool rail | stage | node panel */
+main{grid-template-columns:auto 1fr var(--iw,340px)}
+#tools{grid-column:1;grid-row:1;width:56px;padding:10px 0;overflow:visible;position:relative;border-left:0;border-right:1px solid #232A38;display:flex;flex-direction:column;align-items:center;gap:6px;z-index:20}
+#stage{grid-column:2}
+#inspector{grid-column:3;border-right:0;border-left:1px solid #232A38;padding:0;display:flex;flex-direction:column}
+#app.hide-left main{--lw:auto}#app.hide-left #inspector{display:flex}
+#app.hide-right main{--iw:0px}#app.hide-right #inspector{display:none}#app.hide-right #tools{display:flex}
+.pt-right{right:0}
+.rail{display:flex;flex-direction:column;gap:6px;align-items:center}
+.rail-fly{border-top:1px solid var(--line);padding-top:8px;margin-top:2px}
+.rail button{width:40px;height:40px;padding:0;border:0;border-radius:10px;background:transparent;color:#AEB6C6;display:flex;align-items:center;justify-content:center}
+.rail button i{font-style:normal;font-size:17px}
+.rail button span,.rail button kbd{display:none}
+.rail button:hover{background:#1F2533;color:#fff}
+.rail button.on{background:#2A2416;color:var(--accent);border:0}
+.flyout{display:none;position:absolute;left:62px;top:8px;width:300px;max-height:calc(100vh - 140px);overflow:auto;padding:12px;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 34px #000a}
+.flyout.open{display:block}
+/* view bar + options popover */
+#viewBar{position:absolute;left:12px;top:12px;display:flex;gap:6px;z-index:7}
+.chipbtn{height:30px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:#151A24;color:var(--text)}
+#optbar{display:none}
+#app.view-open #optbar{display:flex;position:absolute;z-index:40;flex-direction:column;align-items:stretch;gap:12px;padding:14px;left:72px;top:104px;width:330px;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 34px #000a}
+#app.view-open #optbar .og{display:flex;flex-wrap:wrap;gap:6px;align-items:center;border:0;padding:0;margin:0}
+#app.view-open #optbar .og[hidden]{display:none}
+#app.view-open #optbar .ol{width:100%;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+/* node panel */
+.insp-head{display:flex;gap:10px;align-items:center;padding:14px 14px 8px}
+.insp-head .icon-prev{width:40px;height:40px;border-radius:10px}
+.insp-head input.ttl{border:0;background:transparent;padding:0;font-size:17px;font-weight:600;color:#fff}
+.insp-head input.ttl:focus{outline:none;border-bottom:1px solid var(--accent)}
+.insp-head .sub{color:var(--muted);font-size:12px;margin-top:2px}
+.insp-tabs{display:flex;gap:2px;padding:0 10px;border-bottom:1px solid #232A38}
+.insp-tabs button{border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;color:#AEB6C6;padding:9px 8px}
+.insp-tabs button.on{border-bottom-color:var(--accent);color:#fff;font-weight:600;background:transparent}
+.insp-tabs .cnt{color:var(--muted);font-weight:400;margin-left:3px}
+.insp-body{flex:1;overflow:auto;padding:12px 14px 16px}
+.insp-pane[hidden]{display:none}
+.segbtns{display:flex;gap:2px;background:var(--field);border:1px solid var(--line);border-radius:8px;padding:3px}
+.segbtns button{flex:1;border:0;border-radius:6px;background:transparent;color:#AEB6C6;padding:5px 4px}
+.segbtns button.on{background:#232A38;color:#fff;font-weight:600;border:0}
+.stepper{display:flex;align-items:center;gap:6px}
+.stepper button{width:32px;height:32px;padding:0}
+.stepper input{width:64px;text-align:center}
+.card{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#161C28;margin-top:12px}
+.card>h4{margin:0 0 4px;font-size:13px}
+.insp-actions{display:flex;gap:6px;padding:10px 14px;border-top:1px solid #232A38}
+.insp-actions button{flex:1}
+#inspector.tree-mode{padding:12px}
+/* attribute library */
+#dlgAttrLib{width:min(980px,94vw)}
+.al-chips{display:flex;gap:6px;margin:10px 0}
+.al-chips button{border-radius:15px;border:0;background:transparent;color:#AEB6C6}
+.al-chips button.on{background:#232A38;color:#fff;font-weight:600}
+.al-row{display:grid;grid-template-columns:120px minmax(0,1fr) 90px 230px;gap:8px;align-items:center;padding:9px 6px;border-bottom:1px solid #1D2330}
+.al-row.head{color:var(--muted);font-size:12px}
+.al-row.unknown{background:#2A1A16}
+.al-row .id{font-family:ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+.al-row .st-ok{color:#7FD1A0;font-weight:600}.al-row .st-new{color:var(--accent);font-weight:600}.al-row .st-bad{color:#F09A7C;font-weight:600}
+.al-row .acts{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
+#alList{max-height:52vh;overflow:auto}
+
 </style>
 </head>
 <body>
 <div id="app">
   <header id="top">
-    <span class="brand">Waifing Skilltree · Editor</span>
-    <button id="btnOpenDir" data-i data-it title="Choose the datapack root folder (the one with pack.mcmeta and data/)">Open datapack folder</button>
-    <button id="btnOpenFiles" data-i data-it title="Open .json trees, .zip datapacks or .jar files (you can pick several)">Open files…</button>
-    <button id="btnSave" class="primary" data-i data-it title="Save the datapack as a folder (unzipped) — Ctrl+S">Save</button>
-    <button id="btnZip" data-i>⬇ Export .zip</button>
+    <span class="brand">Waifing Editor</span>
+    <nav id="tabs"></nav>
+    <span class="grow"></span>
+    <div class="menu-wrap">
+      <button id="btnOpen" class="tb" aria-haspopup="true"><span class="ico">📂</span><span data-i>Open</span> ▾</button>
+      <div class="dropdown" id="openMenu" hidden>
+        <button id="btnOpenDir" data-i data-it title="Choose the datapack root folder (the one with pack.mcmeta and data/)">Open datapack folder</button>
+        <button id="btnOpenFiles" data-i data-it title="Open .json trees, .zip datapacks or .jar files (you can pick several)">Open files…</button>
+      </div>
+    </div>
+    <button id="btnSave" class="primary tb" data-i data-it title="Save into the datapack folder — Ctrl+S">Save</button>
+    <button id="btnZip" class="tb" data-it title="Download the whole datapack as a .zip (recipes included)"><span class="ico">⬇</span><span data-i>Export .zip</span></button>
     <span class="sep"></span>
-    <button id="btnUndo" data-it title="Undo (Ctrl+Z)">↶</button>
-    <button id="btnRedo" data-it title="Redo (Ctrl+Y)">↷</button>
-    <button id="btnValidate" data-i>✔ Validate</button>
-    <button id="btnLibs" data-i>Libraries</button>
-    <button id="btnHelp" data-it title="Help">?</button>
-    <input id="search" type="search" data-ip placeholder="Search nodes… (Ctrl+F)" autocomplete="off"><span id="searchInfo" class="muted small"></span>
-    <select id="lang" class="fixed" aria-label="Language" style="width:auto"><option value="en">English</option><option value="es">Español</option></select>
-    <span id="fileInfo"></span>
+    <button id="btnUndo" class="tb sq" data-it title="Undo (Ctrl+Z)">↶</button>
+    <button id="btnRedo" class="tb sq" data-it title="Redo (Ctrl+Y)">↷</button>
+    <button id="btnValidate" class="tb" data-it title="Look for problems in the trees"><span data-i>Validate</span><span id="valCount" class="badge" hidden></span></button>
+    <label class="searchbox"><span class="ico">⌕</span><input id="search" type="search" data-ip placeholder="Search nodes… (Ctrl+F)" autocomplete="off"></label><span id="searchInfo" class="muted small"></span>
+    <div class="menu-wrap">
+      <button id="btnSettings" class="tb sq" data-it title="Settings: language, attribute library, items and textures, help" aria-haspopup="true">⚙</button>
+      <div class="dropdown right" id="settingsMenu" hidden>
+        <label class="dd-label" data-i>Language</label>
+        <select id="lang" class="fixed" aria-label="Language"><option value="en">English</option><option value="es">Español</option></select>
+        <button id="btnAttrLib" data-i data-it title="Attributes your trees use: mark them as checked or fix wrong ids">Attribute library</button>
+        <button id="btnLibs" data-i data-it title="Item list, textures and the raw attribute list">Items and textures</button>
+        <button id="btnHelp" data-i>Help</button>
+      </div>
+    </div>
     <input id="fileInput" type="file" accept=".json,.zip,.jar,application/json,application/zip" multiple hidden>
     <input id="dirInput" type="file" webkitdirectory multiple hidden>
     <input id="libInput" type="file" accept=".json,application/json" hidden>
     <input id="texInput" type="file" webkitdirectory multiple hidden>
+    <input id="attrLibInput" type="file" accept=".json,application/json" hidden>
   </header>
-  <div id="banner" hidden><span data-i>This browser can't write straight into a folder (Brave, Firefox and Safari block that feature). Everything else works: open folders, .zip and .json files, and Save downloads a .zip you can drop into world/datapacks.</span><button id="bannerClose" data-it title="Dismiss">✕</button></div>
-  <nav id="tabs"></nav>
+  <div id="banner" hidden><span data-i>This browser can't write straight into a folder (Brave has it switched off, Firefox and Safari don't have it), so Save is off. Everything else works: open folders, .zip and .json files, and Export .zip downloads the whole datapack for world/datapacks.</span><button id="bannerClose" data-it title="Dismiss">✕</button></div>
   <div id="optbar">
     <div class="og" title="Grid" data-it>
       <span class="ol" data-i>Grid</span>
@@ -302,17 +407,19 @@ ol.explain{margin:6px 0 4px;padding-left:18px;line-height:1.45}
   </div>
   <main>
     <aside id="tools">
-      <div class="group">
-        <h3 data-i>Tool</h3>
-        <div class="toolgrid" id="toolBtns">
-          <button data-tool="select" class="wide" data-it title="Click: select · Drag: move · Drag on empty space: box select · Right-click a node: menu (delete, duplicate) · Delete key: delete"><i>⬚</i><span data-i>Select/Move</span> <kbd>V</kbd></button>
-          <button data-tool="view"><i>◉</i><span data-i>Preview</span> <kbd>P</kbd></button>
-          <button data-tool="add"><i>✚</i><span data-i>Add</span> <kbd>A</kbd></button>
-          <button data-tool="link"><i>⟋</i><span data-i>Connect</span> <kbd>L</kbd></button>
-          <button data-tool="bend"><i>⌒</i><span data-i>Curve links</span> <kbd>B</kbd></button>
-        </div>
+      <div class="rail" id="toolBtns">
+        <button data-tool="select" data-it title="Select / move (V) · Click: select · Drag: move · Drag on empty space: box select · Right-click a node: menu"><i>⬚</i><span data-i>Select/Move</span> <kbd>V</kbd></button>
+        <button data-tool="view" data-it title="Preview (P): nothing can be moved by accident"><i>◉</i><span data-i>Preview</span> <kbd>P</kbd></button>
+        <button data-tool="add" data-it title="Add nodes (A)"><i>✚</i><span data-i>Add</span> <kbd>A</kbd></button>
+        <button data-tool="link" data-it title="Connect nodes (L)"><i>⟋</i><span data-i>Connect</span> <kbd>L</kbd></button>
+        <button data-tool="bend" data-it title="Curve links (B)"><i>⌒</i><span data-i>Curve links</span> <kbd>B</kbd></button>
       </div>
-      <div class="group">
+      <div class="rail rail-fly">
+        <button data-fly="fArrange" data-it title="Arrange selection"><i>▦</i></button>
+        <button data-fly="fRotate" data-it title="Rotate and mirror"><i>⟳</i></button>
+        <button data-fly="fActions" data-it title="Actions: fit view, colours"><i>⋯</i></button>
+      </div>
+      <div class="group flyout" id="fArrange">
         <h3 data-i>Arrange selection</h3>
         <div class="toolgrid">
           <button id="arrSpread" data-it title="Spread the selection apart (nothing selected = whole tree). With Mirror on it keeps the symmetry. Shift = bigger step. Key ]"><span data-i>⤧ Spread</span></button>
@@ -337,7 +444,7 @@ ol.explain{margin:6px 0 4px;padding-left:18px;line-height:1.45}
         <label data-i>Step (distance between nodes)</label>
         <input id="arrStep" type="number" min="30" max="200" value="56">
       </div>
-      <div class="group">
+      <div class="group flyout" id="fRotate">
         <h3 data-i>Rotate and mirror</h3>
         <div class="row" style="align-items:center;gap:6px">
           <input id="rotAngle" type="number" step="any" value="90" style="width:80px;flex:none" data-it title="Angle (°)">
@@ -360,7 +467,7 @@ ol.explain{margin:6px 0 4px;padding-left:18px;line-height:1.45}
           <button id="arrMirrorFix" class="wide" data-it title="Makes the mirrored copies follow the selected nodes again (Mirror mode)"><span data-i>⟲ Repair mirror</span></button>
         </div>
       </div>
-      <div class="group">
+      <div class="group flyout" id="fActions">
         <h3 data-i>Actions</h3>
         <div class="row" style="flex-direction:column;align-items:stretch">
           <button id="btnFit" data-i>⤢ Fit view</button>
@@ -371,9 +478,8 @@ ol.explain{margin:6px 0 4px;padding-left:18px;line-height:1.45}
     </aside>
     <section id="stage">
       <canvas id="cv"></canvas>
-      <button class="pt pt-left" data-pt="left" data-it title="Show / hide the node panel">◀</button>
-      <button class="pt pt-right" data-pt="right" data-it title="Show / hide the tools panel">▶</button>
-      <button class="pt pt-top" data-pt="top" data-it title="Show / hide the options bar">▲</button>
+      <button class="pt pt-right" data-pt="right" data-it title="Show / hide the node panel">▶</button>
+      <div id="viewBar"><button id="btnView" class="chipbtn" aria-haspopup="true"><span data-i>View</span> ▾</button><button id="stMirrorChip" class="chipbtn" hidden></button></div>
       <div id="welcome"></div>
       <div id="hint"></div>
       <div id="nodeTip" hidden></div>
@@ -395,10 +501,9 @@ ol.explain{margin:6px 0 4px;padding-left:18px;line-height:1.45}
         <div id="addMenuColors" class="swatches"></div>
         <div class="row" style="margin-top:4px"><input type="color" id="addMenuPick" class="fixed" data-it title="Custom color"><button id="addMenuCopy" class="chip" type="button" data-it title="New nodes copy everything from the selected node (attributes, icon, colour…)"><span data-i>⧉ Copy selected node</span></button></div>
         <select id="newShape" hidden><option value="small">small</option><option value="medium">medium</option><option value="large">large</option></select>
-        <select id="newKind" hidden><option value="normal">normal</option><option value="and">and</option></select>
         <input type="checkbox" id="newStart" hidden><input type="checkbox" id="copySel" hidden><input id="newColor" hidden>
       </div>
-      <div id="linkMenu" hidden><div id="lkModeBox"><div class="am-title" data-i>Connect mode</div><div class="seg lkmodes" id="lkModes"><button type="button" data-lm="normal" data-i data-it title="Click A then B; the next click starts a new link">Normal</button><button type="button" data-lm="chain" data-i data-it title="B becomes the next A: draw a path node by node (same as holding Shift)">Continuous</button><button type="button" data-lm="static" data-i data-it title="A stays selected: link several nodes to the same origin">Static</button></div></div><div class="am-title" data-i>Link type</div><div id="linkMenuItems"></div><label id="lkLevelRow" class="lklevel" hidden><span data-i>Needs the origin at level</span> <input id="lkLevel" type="number" min="0" max="100" value="0"> <span class="muted small" data-i>(0 = just taken)</span></label></div>
+      <div id="linkMenu" hidden><div id="lkModeBox"><div class="am-title" data-i>Connect mode</div><div class="seg lkmodes" id="lkModes"><button type="button" data-lm="normal" data-i data-it title="Click A then B; the next click starts a new link">Normal</button><button type="button" data-lm="chain" data-i data-it title="B becomes the next A: draw a path node by node (same as holding Shift)">Continuous</button><button type="button" data-lm="static" data-i data-it title="A stays selected: link several nodes to the same origin">Static</button></div></div><div class="am-title" data-i>Link type</div><div id="linkMenuItems"></div></div>
       <div id="dropHint" data-i>Drop .json, .zip or folders here to import</div>
     </section>
     <aside id="inspector"></aside>
@@ -409,7 +514,24 @@ ol.explain{margin:6px 0 4px;padding-left:18px;line-height:1.45}
 <datalist id="attrList"></datalist>
 <datalist id="itemList"></datalist>
 <datalist id="advList"></datalist>
+<datalist id="bgList">
+  <option value="minecraft:textures/gui/advancements/backgrounds/stone.png">Default (night) / Stone</option>
+  <option value="minecraft:textures/gui/advancements/backgrounds/adventure.png">Adventure</option>
+  <option value="minecraft:textures/gui/advancements/backgrounds/husbandry.png">Husbandry</option>
+  <option value="minecraft:textures/gui/advancements/backgrounds/nether.png">Nether</option>
+  <option value="minecraft:textures/gui/advancements/backgrounds/end.png">The End</option>
+  <option value="minecraft:textures/block/nether_bricks.png">Nether Bricks</option>
+</datalist>
 
+<dialog id="dlgAttrLib">
+  <div class="row" style="align-items:flex-start">
+    <div><h2 style="margin:0" data-i>Attribute library</h2><div class="muted" data-i>Attributes your trees use. Mark the ones you checked in game: Validate stops warning about them.</div></div>
+    <button class="fixed" id="alImport" data-i>Import file…</button><button class="fixed" id="alExport" data-i>Export file</button><button class="fixed" id="alFromTrees" data-i data-it title="Adds every attribute your trees use that is not in the library yet, as not checked">Add from trees</button>
+  </div>
+  <div class="al-chips" id="alChips"></div>
+  <div id="alList"></div>
+  <div class="row" style="margin-top:12px;justify-content:flex-end"><button class="fixed" id="alClose" data-i>Close</button></div>
+</dialog>
 <dialog id="dlgProblems"><h2 data-i>Validation</h2><div id="problemsBody"></div><div class="row" style="margin-top:12px"><button class="fixed" id="closeProblems" data-i>Close</button></div></dialog>
 
 <dialog id="dlgNewTree">
@@ -667,13 +789,15 @@ const ES = {
   "({n} textures loaded)": "({n} texturas cargadas)",
   "Loading {a}/{b}…": "Cargando {a}/{b}…",
   "Reading…": "Leyendo…",
+  "Save writes straight into the datapack folder, and this browser does not allow that (Brave has it switched off, Firefox and Safari do not have it). Use Chrome or Edge, or in Brave turn on brave://flags/#file-system-access-api and restart it. Export .zip works everywhere.": "Guardar escribe directamente en la carpeta del datapack y este navegador no lo permite (Brave lo trae desactivado; Firefox y Safari no lo tienen). Usa Chrome o Edge, o en Brave activa brave://flags/#file-system-access-api y reinícialo. Exportar .zip funciona en todos.",
+  "Saved into the folder \"{name}\". In game: /reload": "Guardado en la carpeta \"{name}\". En el juego: /reload",
   "Datapack downloaded. Put it in world/datapacks and run /reload.": "Datapack descargado. Colócalo en world/datapacks y usa /reload.",
   "Imported. Press \"Save and close\" to apply.": "Importado. Pulsa «Guardar y cerrar» para aplicar.",
   "Invalid file: {err}": "Archivo no válido: {err}",
   "Reset the libraries to vanilla Minecraft values?": "¿Restablecer las bibliotecas a los valores de Minecraft vanilla?",
   "Libraries saved.": "Bibliotecas guardadas.",
   "Invalid JSON: {err}": "JSON no válido: {err}",
-  "<b>Open datapack folder</b>: choose the folder that contains <code>data/</code>. It reads <code>data/*/waifingskilltree/trees/*.json</code> and <b>Save</b> writes back to the same folder (Chrome/Edge). In other browsers (Brave, Firefox, Safari) the folder still opens, but Save downloads a .zip.": "<b>Abrir carpeta de datapack</b>: elige la carpeta que contiene <code>data/</code>. Lee <code>data/*/waifingskilltree/trees/*.json</code> y <b>Guardar</b> escribe en la misma carpeta (Chrome/Edge). En otros navegadores (Brave, Firefox, Safari) la carpeta también se abre, pero Guardar descarga un .zip.",
+  "<b>Open datapack folder</b>: choose the folder that contains <code>data/</code>. It reads <code>data/*/waifingskilltree/trees/*.json</code> and <b>Save</b> writes back to the same folder (Chrome/Edge). <b>Export .zip</b> downloads the whole datapack, recipes included. In other browsers (Brave, Firefox, Safari) the folder still opens, but only Export works.": "<b>Abrir carpeta de datapack</b>: elige la carpeta que contiene <code>data/</code>. Lee <code>data/*/waifingskilltree/trees/*.json</code> y <b>Guardar</b> escribe en la misma carpeta (Chrome/Edge). <b>Exportar .zip</b> descarga el datapack entero, recetas incluidas. En otros navegadores (Brave, Firefox, Safari) la carpeta también se abre, pero solo funciona Exportar.",
   "<b>Open files</b>: pick one or several <code>.json</code> trees, <code>.zip</code> datapacks (a top-level folder inside the zip is fine) or <code>.jar</code> files. You can also drag and drop files, zips or folders onto the page. When something is already open you choose, per tree, to add it, replace the open one or merge it into the current tree.": "<b>Abrir archivos</b>: elige uno o varios árboles <code>.json</code>, datapacks <code>.zip</code> (da igual que el zip tenga una carpeta raíz dentro) o archivos <code>.jar</code>. También puedes arrastrar y soltar archivos, zips o carpetas sobre la página. Si ya hay algo abierto eliges, por árbol, si añadirlo, reemplazar el abierto o fusionarlo en el árbol actual.",
   "<b>Wheel</b> = zoom · <b>middle button</b> or <b>Space+drag</b> = move the view · <b>Shift</b> = add to selection · <b>Ctrl</b> = ignore the grid.": "<b>Rueda</b> = zoom · <b>botón central</b> o <b>Espacio+arrastrar</b> = mover la vista · <b>Shift</b> = añadir a la selección · <b>Ctrl</b> = sin rejilla.",
   "<b>Add</b>: click empty space. <b>Shift+click</b> links the new node to the selected one (to draw chains quickly).": "<b>Añadir</b>: clic en vacío. <b>Shift+clic</b> enlaza el nodo nuevo con el seleccionado (para trazar cadenas rápido).",
@@ -686,7 +810,7 @@ const ES = {
   "Save the datapack as a folder (unzipped) — Ctrl+S": "Guarda el datapack como carpeta (descomprimido) — Ctrl+S",
   "⬇ Export .zip": "⬇ Exportar .zip",
   "Libraries": "Bibliotecas",
-  "This browser can't write straight into a folder (Brave, Firefox and Safari block that feature). Everything else works: open folders, .zip and .json files, and Save downloads a .zip you can drop into world/datapacks.": "Este navegador no puede escribir directamente en una carpeta (Brave, Firefox y Safari bloquean esa función). Todo lo demás funciona: abrir carpetas, archivos .zip y .json, y Guardar descarga un .zip que puedes soltar en world/datapacks.",
+  "This browser can't write straight into a folder (Brave has it switched off, Firefox and Safari don't have it), so Save is off. Everything else works: open folders, .zip and .json files, and Export .zip downloads the whole datapack for world/datapacks.": "Este navegador no puede escribir directamente en una carpeta (Brave lo trae desactivado; Firefox y Safari no lo tienen), así que Guardar está desactivado. Todo lo demás funciona: abrir carpetas, archivos .zip y .json, y Exportar .zip descarga el datapack entero para world/datapacks.",
   "Tool": "Herramienta",
   "Select": "Seleccionar",
   "Add": "Añadir",
@@ -1048,6 +1172,38 @@ function applyI18n() {
   });
 }
 
+/* redesign: top bar, tool rail, node inspector tabs and the attribute library */
+Object.assign(ES, {
+  "Open": "Abrir", "Export .zip": "Exportar .zip", "Validate": "Validar", "Language": "Idioma",
+  "Attribute library": "Biblioteca de atributos", "Items and textures": "Ítems y texturas",
+  "Attributes your trees use. Mark the ones you checked in game: Validate stops warning about them.": "Atributos que usan tus árboles. Marca los que hayas comprobado en el juego: Validar dejará de avisar de ellos.",
+  "Export file": "Exportar archivo", "Add from trees": "Añadir desde los árboles",
+  "Save into the datapack folder — Ctrl+S": "Guardar en la carpeta del datapack — Ctrl+S",
+  "Download the whole datapack as a .zip (recipes included)": "Descargar el datapack entero como .zip (con las recetas)",
+  "Look for problems in the trees": "Buscar problemas en los árboles",
+  "Settings: language, attribute library, items and textures, help": "Ajustes: idioma, biblioteca de atributos, ítems y texturas, ayuda",
+  "Attributes your trees use: mark them as checked or fix wrong ids": "Atributos que usan tus árboles: márcalos como comprobados o corrige ids mal escritos",
+  "Item list, textures and the raw attribute list": "Lista de ítems, texturas y la lista de atributos en bruto",
+  "Select / move (V) · Click: select · Drag: move · Drag on empty space: box select · Right-click a node: menu": "Seleccionar / mover (V) · Clic: seleccionar · Arrastrar: mover · Arrastrar en vacío: seleccionar con un recuadro · Clic derecho en un nodo: menú",
+  "Preview (P): nothing can be moved by accident": "Vista previa (P): no se puede mover nada sin querer",
+  "Add nodes (A)": "Añadir nodos (A)", "Connect nodes (L)": "Conectar nodos (L)", "Curve links (B)": "Curvar enlaces (B)",
+  "Actions: fit view, colours": "Acciones: encuadrar, colores",
+  "Adds every attribute your trees use that is not in the library yet, as not checked": "Añade cada atributo que usan tus árboles y aún no está en la biblioteca, como no comprobado",
+  "\"{id}\" needs \"{req}\" at level {lv}, but that node only goes up to level {max}.": "\"{id}\" necesita \"{req}\" a nivel {lv}, pero ese nodo solo llega a nivel {max}.",
+  "Attribute": "Atributo", "Status": "Estado", "Used in": "Usado en", "Verified": "Comprobado", "Not checked": "Sin comprobar", "Unknown": "Desconocido",
+  "Attribute \"{attr}\" ({id}) is not checked yet (Settings → Attribute library).": "El atributo \"{attr}\" ({id}) aún no está comprobado (Ajustes → Biblioteca de atributos).",
+  "Changes apply to all of them": "Los cambios se aplican a todos",
+  "Could not read that file: {err}": "No se pudo leer ese archivo: {err}",
+  "Did you mean": "¿Querías decir", "Fix in {n} nodes": "Corregir en {n} nodos", "It's correct": "Es correcto",
+  "Library imported.": "Biblioteca importada.", "Mark verified": "Marcar comprobado", "Nothing here.": "Nada por aquí.", "Undo": "Deshacer",
+  "More options (colour, description)": "Más opciones (color, descripción)",
+  "No link needed. Add :level to ask for that level or more, e.g. greater_toughness:5.": "No hace falta enlace. Añade :nivel para pedir ese nivel o más, p. ej. greater_toughness:5.",
+  "One level less": "Un nivel menos", "One level more": "Un nivel más", "To unlock": "Para desbloquear",
+  "id: {id}": "id: {id}", "{a} → {b} in {n} nodes": "{a} → {b} en {n} nodos",
+  "{n} attributes added as not checked": "{n} atributos añadidos como sin comprobar", "{n} levels": "{n} niveles",
+  "{n} node ids renamed to match their names. Save to keep it.": "{n} ids de nodos renombrados para que coincidan con su nombre. Guarda para conservarlo.",
+});
+
 /* ============================================================
    Waifing Skilltree Editor — core: model, libraries, files, zip
    ============================================================ */
@@ -1065,6 +1221,7 @@ const S = {
   root: null,           // FileSystemDirectoryHandle of the datapack (folder mode)
   rootHasMeta: false,
   deleted: [],          // deleted trees waiting to be removed from disk [{ns,name}]
+  extra: new Map(),     // every other file of the opened datapack (recipes, click recipes, pack.mcmeta, README...): path -> Uint8Array
   sel: new Set(),       // selected ids
   tool: 'select',
   view: { x: 0, y: 0, z: 1 },
@@ -1086,16 +1243,16 @@ const gameId = (ns, name) => (ns + '_' + name).toLowerCase().replace(/[^a-z0-9_]
 function newNode(id, x, y, props = {}) {
   return Object.assign({
     id, x, y, title: 'Node', description: [], icon: 'minecraft:paper', shape: 'small', form: 'circle', kind: 'normal',
-    require: 2, cost: 1, color: '', requires_advancements: [], attributes: [], commands: [], refund_commands: [],
-    start: false, max_level: 1, cost_step: 0, requires_prev_level: 1, requires_items: [], requires_attributes: [], recipes: [], unlock_commands: [],
+    cost: 1, color: '', requires_advancements: [], attributes: [], commands: [], refund_commands: [],
+    start: false, max_level: 1, cost_step: 0, requires_items: [], requires_attributes: [], recipes: [], unlock_commands: [],
     click_recipes: [], unlock_trees: [], group: '', group_bonus: {}, requires_nodes: [], requires_count: 0, free_choice_if: [], cap_level: 0, cap_nodes: [], cap_count: 0,
   }, JSON.parse(JSON.stringify(props)), { id, x, y });
 }
 const cloneProps = n => JSON.parse(JSON.stringify({
-  title: n.title, description: n.description, icon: n.icon, shape: n.shape, form: n.form, kind: n.kind, require: n.require,
+  title: n.title, description: n.description, icon: n.icon, shape: n.shape, form: n.form, kind: n.kind,
   cost: n.cost, color: n.color, requires_advancements: n.requires_advancements, attributes: n.attributes,
   commands: n.commands, refund_commands: n.refund_commands, start: n.start, max_level: n.max_level, cost_step: n.cost_step,
-  requires_prev_level: n.requires_prev_level, requires_items: n.requires_items, requires_attributes: n.requires_attributes, recipes: n.recipes, unlock_commands: n.unlock_commands,
+  requires_items: n.requires_items, requires_attributes: n.requires_attributes, recipes: n.recipes, unlock_commands: n.unlock_commands,
   click_recipes: n.click_recipes, unlock_trees: n.unlock_trees, group: n.group, group_bonus: n.group_bonus,
   requires_nodes: n.requires_nodes, requires_count: n.requires_count, free_choice_if: n.free_choice_if, cap_level: n.cap_level, cap_nodes: n.cap_nodes, cap_count: n.cap_count,
 }));
@@ -1104,6 +1261,91 @@ function makeTree(ns, name, title) {
   return { id: gameId(ns, name), ns, name, title: title || name, icon: 'minecraft:nether_star',
     background: 'minecraft:textures/gui/advancements/backgrounds/stone.png', exclusive_group: '', group_limits: {}, choice_groups: {}, choice_limits: {}, first_start_only: false, requires_unlock: false,
     nodes: new Map(), links: new Map(), dirty: false, history: [], future: [], handle: null, dirHandle: null };
+}
+
+/** An entry of requires_nodes / level cap: "id" or "id:level". */
+const reqId = e => { const i = String(e).lastIndexOf(':'); return (i < 0 ? String(e) : String(e).slice(0, i)).trim(); };
+const reqLevel = e => { const i = String(e).lastIndexOf(':'); return i < 0 ? 1 : Math.max(1, parseInt(String(e).slice(i + 1), 10) || 1); };
+/** Node id made from its title: "Greater Vitality" -> "greater_vitality". */
+const idFromTitle = s => (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9_]+/g, '_').replace(/^_+|_+$/g, '');
+/** A free node id in tree t based on `base` ("vitality", "vitality_2", ...); `self` keeps its own id. */
+function uniqueNodeId(t, base, self) {
+  if (!base) return self;
+  let id = base, k = 2;
+  while (t.nodes.has(id) && id !== self) id = base + '_' + k++;
+  return id;
+}
+/** Renames a node and every reference to it inside the tree (links, requirements, choices, limits). */
+function renameNodeId(t, oldId, newId) {
+  if (!newId || oldId === newId || !t.nodes.has(oldId) || t.nodes.has(newId)) return false;
+  const swap = x => (x === oldId ? newId : x);
+  const swapReq = e => (reqId(e) === oldId ? newId + (String(e).includes(':') ? String(e).slice(String(e).lastIndexOf(':')) : '') : e);
+  t.nodes = new Map([...t.nodes].map(([k, n]) => {
+    if (k === oldId) n.id = newId;
+    n.requires_nodes = (n.requires_nodes || []).map(swapReq);
+    n.free_choice_if = (n.free_choice_if || []).map(swap);
+    n.cap_nodes = (n.cap_nodes || []).map(swapReq);
+    if (n.group_bonus) n.group_bonus = Object.fromEntries(Object.entries(n.group_bonus).map(([g, v]) => [g === 'choice:' + oldId ? 'choice:' + newId : g, v]));
+    return [k === oldId ? newId : k, n];
+  }));
+  t.links = new Map([...t.links.values()].map(l => { l.from = swap(l.from); l.to = swap(l.to); return [linkKey(l.from, l.to), l]; }));
+  for (const f of ['choice_groups', 'choice_limits'])
+    if (t[f] && oldId in t[f]) t[f] = Object.fromEntries(Object.entries(t[f]).map(([k, v]) => [swap(k), v]));
+  if (t === S.cur && S.sel.has(oldId)) { S.sel.delete(oldId); S.sel.add(newId); }
+  if (t === S.cur && S.hover === oldId) S.hover = newId;
+  return true;
+}
+/** Keeps every node id equal to its name: "Vida" → vida; repeated names → vida_1, vida_2…
+ *  Nodes that already have a valid number keep it, so ids do not shuffle on every edit.
+ *  Returns how many nodes were renamed. */
+/** Short tag of a node name for id prefixes: one word stays whole (bulwark),
+ *  two or more become initials ("Alchemist / Blacksmith Hybrids" → abh, "Fire Mastery" → fm). */
+const ID_STOP = new Set(['of', 'the', 'and', 'as', 'a', 'an', 'to', 'in', 'on']);
+const idWords = title => idFromTitle(title).split('_').filter(w => w && !ID_STOP.has(w));
+function idTag(title) {
+  const words = idWords(title);
+  return words.length >= 2 ? words.map(w => w[0]).join('') : words.join('');
+}
+/** For nodes whose name is repeated: the nearest node (following links) whose name is unique.
+ *  On a tie the bigger node wins (large, then medium, then start nodes), then the first one in the file. */
+function nearestLandmarks(t, counts) {
+  const adj = new Map([...t.nodes.keys()].map(k => [k, []]));
+  for (const l of t.links.values()) { adj.get(l.from)?.push(l.to); adj.get(l.to)?.push(l.from); }
+  const rank = n => (n.shape === 'large' ? 0 : n.shape === 'medium' ? 2 : 4) + (n.start ? 0 : 1);
+  const all = [...t.nodes.values()];
+  const marks = all.filter(n => counts.get(idFromTitle(n.title)) === 1).map((n, i) => [n, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(x => x[0]);
+  const owner = new Map(marks.map(n => [n.id, n])), queue = marks.map(n => n.id);
+  for (let i = 0; i < queue.length; i++) for (const nb of adj.get(queue[i]) || []) if (!owner.has(nb)) { owner.set(nb, owner.get(queue[i])); queue.push(nb); }
+  return owner;
+}
+function syncIds(t) {
+  const counts = new Map();
+  for (const n of t.nodes.values()) { const b = idFromTitle(n.title); if (b) counts.set(b, (counts.get(b) || 0) + 1); }
+  const owner = [...counts.values()].some(c => c > 1) ? nearestLandmarks(t, counts) : new Map();
+  const baseOf = n => {   // unique name → its name; repeated name → <nearest landmark>_<name>
+    const b = idFromTitle(n.title);
+    if (!b || counts.get(b) === 1) return b;
+    const m = owner.get(n.id);
+    if (!m) return b;
+    const mine = new Set(b.split('_'));   // "Eldritch Damage" near "Eldritch" stays eldritch_damage, no prefix
+    return idWords(m.title).every(w => mine.has(w)) ? b : idTag(m.title) + '_' + b;
+  };
+  const groups = new Map();
+  for (const n of t.nodes.values()) { const b = baseOf(n); if (b) (groups.get(b) || groups.set(b, []).get(b)).push(n); }
+  const want = new Map(), taken = new Set();
+  for (const n of t.nodes.values()) if (!baseOf(n)) taken.add(n.id);   // nameless nodes keep their id
+  const claim = (n, id) => { let x = id, k = 2; while (taken.has(x)) x = id + '_' + k++; taken.add(x); want.set(n, x); };
+  for (const [b, list] of groups) {
+    if (list.length === 1) { claim(list[0], b); continue; }
+    const re = new RegExp('^' + b + '_(\\d+)$'), used = new Set();
+    for (const n of list) { const m = n.id.match(re); if (m && +m[1] >= 1 && !used.has(+m[1]) && !taken.has(n.id)) { used.add(+m[1]); claim(n, n.id); } }
+    let k = 1;
+    for (const n of list) if (!want.has(n)) { while (used.has(k) || taken.has(b + '_' + k)) k++; used.add(k); claim(n, b + '_' + k); }
+  }
+  const moves = [...want].filter(([n, id]) => n.id !== id);
+  moves.forEach(([n], i) => renameNodeId(t, n.id, '__tmp_' + i));   // two steps, so swaps never collide
+  for (const [n, id] of moves) renameNodeId(t, n.id, id);
+  return moves.length;
 }
 
 function treeFromJSON(json, ns, name) {
@@ -1127,8 +1369,8 @@ function treeFromJSON(json, ns, name) {
     n.icon = raw.icon || n.icon;
     n.shape = { notable: 'medium', keystone: 'large' }[raw.shape] || raw.shape || (raw.start ? 'large' : 'small');
     n.form = ['square', 'diamond', 'star'].includes(raw.form) ? raw.form : 'circle';
-    n.kind = raw.kind === 'and' ? 'and' : 'normal';   // old "wormhole" nodes are normal: a long link already looks like a portal
-    n.require = raw.require ?? 2;
+    n.kind = 'normal';   // old "wormhole" and "and" nodes are normal now (an old AND node becomes required nodes below)
+    if (raw.kind === 'and') n._legacyAnd = raw.require ?? 2;
     n.cost = raw.cost ?? 1;
     n.color = raw.color || '';
     n.requires_advancements = raw.requires_advancements || [];
@@ -1146,7 +1388,6 @@ function treeFromJSON(json, ns, name) {
     n.start = raw.start !== undefined ? !!raw.start : n.shape === 'large';
     n.max_level = Math.max(1, raw.max_level ?? 1);
     n.cost_step = raw.cost_step ?? 0;
-    n.requires_prev_level = Math.max(1, raw.requires_prev_level ?? 1);
     n.requires_items = (raw.requires_items || []).map(i => (typeof i === 'string' ? { item: i, count: 1 } : { item: i.item, count: Math.max(1, Number(i.count) || 1) }));
     n.requires_attributes = (raw.requires_attributes || []).map(a => ({ attribute: a.attribute, amount: Number(a.amount) || 0 }));
     n.recipes = raw.recipes || [];
@@ -1158,21 +1399,30 @@ function treeFromJSON(json, ns, name) {
     t.nodes.set(n.id, n);
   }
   for (const l of json.links || []) {
-    if (t.nodes.has(l[0]) && t.nodes.has(l[1])) t.links.set(linkKey(l[0], l[1]), { from: l[0], to: l[1], type: l[2] === 'oneway' || l[2] === 'choice' ? l[2] : 'normal', curve: typeof l[3] === 'number' ? l[3] : 0, min_level: typeof l[4] === 'number' ? l[4] : 0 });
+    if (t.nodes.has(l[0]) && t.nodes.has(l[1])) t.links.set(linkKey(l[0], l[1]), { from: l[0], to: l[1], type: l[2] === 'oneway' || l[2] === 'choice' ? l[2] : 'normal', curve: typeof l[3] === 'number' ? l[3] : 0 });   // an old 5th value (min level) is dropped
   }
+  // old AND nodes ("needs N taken neighbours"): their neighbours become required nodes, N of them
+  for (const n of t.nodes.values()) {
+    if (n._legacyAnd === undefined) continue;
+    for (const l of t.links.values()) {
+      const o = l.to === n.id ? l.from : (l.from === n.id && l.type === 'normal' ? l.to : null);
+      if (o && !n.requires_nodes.includes(o)) n.requires_nodes.push(o);
+    }
+    n.requires_count = n._legacyAnd; delete n._legacyAnd;
+  }
+  t.idsRenamed = syncIds(t);
   return t;
 }
 
 function treeToJSON(t) {
   const nodes = [...t.nodes.values()].map(n => {
-    const o = { id: n.id, x: round1(n.x), y: round1(n.y), title: n.title, description: n.description, icon: n.icon, shape: n.shape, start: !!n.start };
+    const o = { id: n.id, x: round1(n.x), y: round1(n.y), title: n.title };
+    if ((n.description || []).length) o.description = n.description;   // empty or default values are not written
+    o.icon = n.icon; o.shape = n.shape; o.start = !!n.start;
     if (n.form && n.form !== 'circle') o.form = n.form;
-    if (n.kind !== 'normal') o.kind = n.kind;
-    if (n.kind === 'and') o.require = n.require;
-    o.cost = n.cost;
+    if (n.cost !== 1) o.cost = n.cost;
     if (n.max_level > 1) o.max_level = n.max_level;
     if (n.cost_step) o.cost_step = n.cost_step;
-    if (n.requires_prev_level > 1) o.requires_prev_level = n.requires_prev_level;
     if (n.requires_items.length) o.requires_items = n.requires_items.map(i => ({ item: i.item, count: i.count }));
     if (n.requires_attributes.length) o.requires_attributes = n.requires_attributes.map(a => ({ attribute: a.attribute, amount: a.amount }));
     if (n.recipes.length) o.recipes = n.recipes;
@@ -1187,11 +1437,11 @@ function treeToJSON(t) {
     if ((n.free_choice_if || []).length) o.free_choice_if = n.free_choice_if;
     if (n.cap_level > 0 && (n.cap_nodes || []).length) o.level_cap = { level: n.cap_level, requires_nodes: n.cap_nodes, ...(n.cap_count > 0 ? { requires_count: n.cap_count } : {}) };
     o.attributes = n.attributes.map(a => ({ attribute: a.attribute, amount: a.amount, operation: a.operation, ...(a.condition ? { condition: a.condition } : {}) }));
-    o.commands = n.commands;
-    o.refund_commands = n.refund_commands;
+    if ((n.commands || []).length) o.commands = n.commands;
+    if ((n.refund_commands || []).length) o.refund_commands = n.refund_commands;
     return o;
   });
-  const links = [...t.links.values()].map(l => (l.min_level > 0 ? [l.from, l.to, l.type, l.curve || 0, l.min_level] : l.curve ? [l.from, l.to, l.type, l.curve] : l.type === 'normal' ? [l.from, l.to] : [l.from, l.to, l.type]));
+  const links = [...t.links.values()].map(l => (l.curve ? [l.from, l.to, l.type, l.curve] : l.type === 'normal' ? [l.from, l.to] : [l.from, l.to, l.type]));
   return { title: t.title, icon: t.icon, background: t.background, ...(t.exclusive_group ? { exclusive_group: t.exclusive_group } : {}), ...(Object.keys(t.group_limits || {}).length ? { group_limits: t.group_limits } : {}), ...(choiceGroupsOut(t)), ...(t.requires_unlock ? { requires_unlock: true } : {}), ...(t.first_start_only ? { first_start_only: true } : {}), nodes, links };
 }
 const round1 = v => Math.round(v * 10) / 10;
@@ -1330,8 +1580,8 @@ function parseAttrLib(text) {
     });
   }
   const list = Array.isArray(data) ? data : (data.attributes || Object.entries(data).map(([id, v]) => (typeof v === 'string' ? { id, name: v } : { id, ...v })));
-  return list.map(e => (typeof e === 'string' ? { id: normId(e) } : { id: normId(e.id), name: e.name || '', amount: e.amount ?? 1, operation: OPS[e.operation] || 'add' }))
-    .map(e => ({ id: e.id, name: e.name || '', amount: e.amount ?? 1, operation: e.operation || 'add' }));
+  return list.map(e => (typeof e === 'string' ? { id: normId(e) } : { id: normId(e.id), name: e.name || '', amount: e.amount ?? 1, operation: OPS[e.operation] || 'add', verified: e.verified }))
+    .map(e => ({ id: e.id, name: e.name || '', amount: e.amount ?? 1, operation: e.operation || 'add', ...(e.verified === false ? { verified: false } : {}) }));
 }
 function parseItemLib(text) {
   text = text.trim();
@@ -1378,23 +1628,31 @@ const attrInfo = id => S.libs.attrs.find(a => a.id === id);
 /* ---------- minimal ZIP writer ("store" method, no dependencies) ---------- */
 const CRC_TABLE = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
 const crc32 = b => { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC_TABLE[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
-function makeZip(files) { // files: [{name, text}]
+async function deflateRaw(bytes) {
+  if (typeof CompressionStream !== 'function') return null;
+  const stream = new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+/** A .zip with every file compressed (deflate); a file that would not get smaller is stored as it is. */
+async function makeZip(files) { // files: [{name, text}] or [{name, bytes: Uint8Array}]
   const enc = new TextEncoder(), parts = [], central = [];
   const d = new Date();
   const time = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1);
   const date = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
   let offset = 0;
   for (const f of files) {
-    const name = enc.encode(f.name), data = enc.encode(f.text), crc = crc32(data);
+    const name = enc.encode(f.name), raw = f.bytes || enc.encode(f.text), crc = crc32(raw);
+    const packed = await deflateRaw(raw);
+    const method = packed && packed.length < raw.length ? 8 : 0, data = method === 8 ? packed : raw;
     const lh = new DataView(new ArrayBuffer(30));
-    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(8, 0, true);
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(8, method, true);
     lh.setUint16(10, time, true); lh.setUint16(12, date, true); lh.setUint32(14, crc, true);
-    lh.setUint32(18, data.length, true); lh.setUint32(22, data.length, true); lh.setUint16(26, name.length, true); lh.setUint16(28, 0, true);
+    lh.setUint32(18, data.length, true); lh.setUint32(22, raw.length, true); lh.setUint16(26, name.length, true); lh.setUint16(28, 0, true);
     parts.push(new Uint8Array(lh.buffer), name, data);
     const ch = new DataView(new ArrayBuffer(46));
     ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true);
-    ch.setUint16(12, time, true); ch.setUint16(14, date, true); ch.setUint32(16, crc, true);
-    ch.setUint32(20, data.length, true); ch.setUint32(24, data.length, true); ch.setUint16(28, name.length, true); ch.setUint32(42, offset, true);
+    ch.setUint16(10, method, true); ch.setUint16(12, time, true); ch.setUint16(14, date, true); ch.setUint32(16, crc, true);
+    ch.setUint32(20, data.length, true); ch.setUint32(24, raw.length, true); ch.setUint16(28, name.length, true); ch.setUint32(42, offset, true);
     central.push(new Uint8Array(ch.buffer), name);
     offset += 30 + name.length + data.length;
   }
@@ -1483,13 +1741,48 @@ async function saveToFolder() {
     } catch (e) { /* it no longer existed */ }
   }
   S.deleted = [];
+  // a datapack opened from a .zip and saved into a folder: its recipes, click recipes, pack.mcmeta... go there too
+  for (const [path, bytes] of S.extra) {
+    const parts = (dataIsRoot && path.startsWith('data/') ? path.slice(5) : path).split('/'), name = parts.pop();
+    if (dataIsRoot && path === 'pack.mcmeta') continue;
+    let dir = root;
+    try {
+      for (const part of parts) dir = await dir.getDirectoryHandle(part, { create: true });
+      try { await dir.getFileHandle(name); continue; } catch (e) { /* missing: write it */ }
+      const fh = await dir.getFileHandle(name, { create: true }), w = await fh.createWritable();
+      await w.write(bytes); await w.close();
+    } catch (e) { toast(_('Error while saving: {err}', { err: path + ': ' + e.message })); }
+  }
   return true;
 }
 
-function exportZip() {
-  const files = [{ name: 'pack.mcmeta', text: PACK_MCMETA }];
+/** Every file of the opened folder that is not a skill tree (folder mode), so an export keeps the recipes etc. */
+async function folderExtras(root) {
+  const out = new Map();
+  const walk = async (dir, prefix) => {
+    for await (const [name, h] of dir.entries()) {
+      const path = prefix + name;
+      if (h.kind === 'directory') { await walk(h, path + '/'); continue; }
+      if (TREE_RE.test(path)) continue;
+      const file = await h.getFile();
+      if (file.size <= MAX_ENTRY) out.set(path, new Uint8Array(await file.arrayBuffer()));
+    }
+  };
+  await walk(root, root.name === 'data' && !S.rootHasMeta ? 'data/' : '');
+  return out;
+}
+
+/** The whole datapack as a .zip: the trees plus every other file that came with it (recipes, click recipes,
+ *  pack.mcmeta, README...). Nothing that was not a tree is dropped. */
+async function exportZip() {
+  let extra = S.extra;
+  if (S.root) { try { extra = await folderExtras(S.root); } catch (e) { toast(_('Error while saving: {err}', { err: e.message })); } }
+  const trees = new Set(S.trees.map(treePath)), deleted = new Set(S.deleted.map(treePath));
+  const files = [];
+  if (!extra.has('pack.mcmeta')) files.push({ name: 'pack.mcmeta', text: PACK_MCMETA });
+  for (const [name, bytes] of extra) if (!trees.has(name) && !deleted.has(name) && !TREE_RE.test(name)) files.push({ name, bytes });
   for (const t of S.trees) files.push({ name: treePath(t), text: treeJSONText(t) });
-  download('waifing_datapack.zip', makeZip(files), 'application/zip');
+  download('waifing_datapack.zip', await makeZip(files), 'application/zip');
 }
 
 /* ---------- ZIP reader (stored + deflate) and tree discovery ---------- */
@@ -1526,15 +1819,16 @@ async function readZip(file) {
     const lho = dv.getUint32(off + 42, true);
     const path = dec.decode(buf.subarray(off + 46, off + 46 + nlen)).replace(/\\/g, '/');
     off += 46 + nlen + elen + clen;
-    if (path.endsWith('/') || !/\.json$/i.test(path) || usize > MAX_ENTRY || (flags & 1)) continue;
-    out.push({ path, read: async () => {
+    if (path.endsWith('/') || usize > MAX_ENTRY || (flags & 1)) continue;
+    const bytes = async () => {
       if (dv.getUint32(lho, true) !== 0x04034b50) throw new Error(_('Corrupt zip entry.'));
       const start = lho + 30 + dv.getUint16(lho + 26, true) + dv.getUint16(lho + 28, true);
       const raw = buf.subarray(start, start + csize);
-      if (method === 0) return new TextDecoder().decode(raw);
-      if (method === 8) return new TextDecoder().decode(await inflateRaw(raw));
+      if (method === 0) return raw.slice();
+      if (method === 8) return inflateRaw(raw);
       throw new Error(_('Unsupported zip compression method.'));
-    } });
+    };
+    out.push({ path, bytes, read: async () => new TextDecoder().decode(await bytes()) });
   }
   return out;
 }
@@ -1542,7 +1836,10 @@ async function readZip(file) {
 /** items: [{path, file, loose}] (from file pickers, folders, drops). Finds every skill tree inside:
  *  data/<ns>/waifingskilltree/trees/*.json anywhere in a path (so zips with a top-level folder work), or loose .json trees. */
 async function gatherTrees(items) {
-  const found = [], notes = [];
+  const found = [], notes = [], extras = new Map();
+  // datapack root of a path: what comes before "data/<ns>/..." or "pack.mcmeta" (zips may have a top folder)
+  const rootOf = path => { const m = /(?:^|\/)(data\/[^\/]+\/.+|pack\.mcmeta|pack\.png)$/i.exec(path); return m ? path.slice(0, path.length - m[1].length) : null; };
+  const folderRoots = new Set(items.filter(it => !it.loose && !/\.(zip|jar)$/i.test(it.path)).map(it => rootOf(it.path)).filter(r => r !== null));
   for (const it of items) {
     const isZip = /\.(zip|jar)$/i.test(it.path);
     if (isZip && !it.loose && (/\.jar$/i.test(it.path) || it.file.size > 20 * 1024 * 1024)) continue; // big folder scans: skip jars/huge zips
@@ -1551,7 +1848,25 @@ async function gatherTrees(items) {
       if (isZip) entries = await readZip(it.file);
       else if (/\.json$/i.test(it.path)) entries = [{ path: it.path, read: () => it.file.text() }];
     } catch (e) { notes.push(it.file.name + ': ' + e.message); continue; }
+    if (!isZip && !it.loose && !/\.json$/i.test(it.path)) {   // folder import: keep the other files of the datapack
+      const r = rootOf(it.path);
+      if (r !== null && folderRoots.has(r) && it.file.size <= MAX_ENTRY) extras.set(it.path.slice(r.length), new Uint8Array(await it.file.arrayBuffer()));
+      continue;
+    }
+    if (isZip) {   // the zip's own root: the folder above the first data/ or pack.mcmeta
+      const roots = entries.map(e => rootOf(e.path)).filter(r => r !== null).sort((a, b) => a.length - b.length);
+      const zr = roots.length ? roots[0] : null;
+      if (zr !== null) for (const e of entries) {
+        if (!e.path.startsWith(zr) || TREE_RE.test(e.path) || /\.(zip|jar)$/i.test(e.path)) continue;
+        try { extras.set(e.path.slice(zr.length), await e.bytes()); } catch (err) { notes.push(e.path + ': ' + err.message); }
+      }
+    } else if (!it.loose && !TREE_RE.test(it.path)) {   // a non-tree .json inside a folder (recipes...)
+      const r = rootOf(it.path);
+      if (r !== null && folderRoots.has(r)) extras.set(it.path.slice(r.length), new Uint8Array(await it.file.arrayBuffer()));
+      continue;
+    }
     for (const e of entries) {
+      if (!/\.json$/i.test(e.path)) continue;
       const m = TREE_RE.exec(e.path);
       if (!m && (isZip || !it.loose)) continue;      // zips/folders: only real datapack paths
       try {
@@ -1564,7 +1879,7 @@ async function gatherTrees(items) {
       } catch (err) { notes.push(e.path + ': ' + err.message); }
     }
   }
-  return { found, notes };
+  return { found, notes, extras };
 }
 
 /* ============================================================
@@ -1581,6 +1896,7 @@ function commit() {
   const t = S.cur;
   if (!t) return;
   if (S.mirrorJob) { const job = S.mirrorJob; S.mirrorJob = null; try { job(); } catch (e) { console.error(e); } }
+  syncIds(t);   // node ids follow their names
   t.history.push(snapshot(t));
   if (t.history.length > 250) t.history.shift();
   t.future.length = 0;
@@ -1674,12 +1990,11 @@ function snapPoint(x, y, flip) {
 
 function createNode(t, x, y, template) {
   // size is purely visual; what a node does (attributes, commands, recipes...) is chosen in the inspector
-  const props = template ? cloneProps(template) : { shape: $('#newShape').value, kind: $('#newKind').value, start: $('#newStart').checked, form: (typeof addState !== 'undefined' && addState.form) || 'circle' };
+  const props = template ? cloneProps(template) : { shape: $('#newShape').value, kind: 'normal', start: $('#newStart').checked, form: (typeof addState !== 'undefined' && addState.form) || 'circle' };
   if (!template) {
     props.cost = 1;
     props.title = props.start ? _('Start') : _('Node');
     props.icon = props.start ? 'minecraft:nether_star' : 'minecraft:paper';
-    if (props.kind === 'and') { props.icon = 'minecraft:redstone_torch'; props.title = _('Merge'); }
     const nc = $('#newColor')?.value; if (nc) props.color = nc;
   }
   const n = newNode(freshId(t), x, y, props);
@@ -1780,18 +2095,15 @@ function colorizeBranches(t) {
 }
 
 /* ---------- validation ---------- */
-/** lv: Map node id -> level. A node needs its connected previous node(s) at level >= requires_prev_level. */
+/** lv: Map node id -> level. A node is reached through any taken neighbour. */
 function canTake(t, n, lv) {
   if (n.start) return true;
-  const min = Math.max(1, n.requires_prev_level || 1);
-  let c = 0;
-  for (const l of t.links.values()) {   // every link that can bring the player here; a link may ask for more levels (min_level)
+  for (const l of t.links.values()) {   // every link that can bring the player here
     if (l.from !== n.id && l.to !== n.id) continue;
     if (isDirected(l) && l.to !== n.id) continue;
-    const o = l.from === n.id ? l.to : l.from;
-    if ((lv.get(o) || 0) >= Math.max(min, l.min_level || 0)) c++;
+    if ((lv.get(l.from === n.id ? l.to : l.from) || 0) > 0) return true;
   }
-  return c >= (n.kind === 'and' ? (n.require > 0 ? n.require : Math.max(1, incoming(t, n.id).size)) : 1);
+  return false;
 }
 function validSet(t, ids) {
   const ok = new Map();   // assumes every node is levelled to its max_level
@@ -1843,16 +2155,14 @@ function validateTree(t) {
   for (const n of nodes) {
     if (!reach.has(n.id)) add('warn', _('"{title}" ({id}) cannot be reached from the starts.', { title: n.title, id: n.id }), n.id);
     if (n.max_level < 1 || n.cost_step < -n.cost) add('error', _('"{title}" ({id}) has an invalid max level or cost step.', { title: n.title, id: n.id }), n.id);
-    if (!n.start && n.requires_prev_level > 1 && ![...incoming(t, n.id)].some(i => (t.nodes.get(i)?.max_level || 1) >= n.requires_prev_level)) add('error', _('"{title}" ({id}) needs a previous node at level {lv}, but none of its neighbors can reach that level.', { title: n.title, id: n.id, lv: n.requires_prev_level }), n.id);
-    for (const id of n.requires_nodes || []) if (!t.nodes.has(id)) add('warn', _('Required node "{id}" does not exist.', { id }), n.id);
+    for (const e of n.requires_nodes || []) { const id = reqId(e), r = t.nodes.get(id); if (!r) add('warn', _('Required node "{id}" does not exist.', { id }), n.id); else if (reqLevel(e) > (r.max_level || 1)) add('error', _('"{id}" needs "{req}" at level {lv}, but that node only goes up to level {max}.', { id: n.id, req: id, lv: reqLevel(e), max: r.max_level || 1 }), n.id); }
     for (const id of n.free_choice_if || []) if (!t.nodes.has(id)) add('warn', _('Node "{id}" in "Free choice if you have" does not exist.', { id }), n.id);
-    for (const id of n.cap_nodes || []) if (!t.nodes.has(id)) add('warn', _('Node "{id}" in "Higher levels need" does not exist.', { id }), n.id);
+    for (const id of (n.cap_nodes || []).map(reqId)) if (!t.nodes.has(id)) add('warn', _('Node "{id}" in "Higher levels need" does not exist.', { id }), n.id);
     if (n.cap_level > 0 && (n.cap_nodes || []).length && n.cap_level >= (n.max_level || 1)) add('info', _('"{id}": the level cap ({c}) is not below the max level, so it does nothing.', { id: n.id, c: n.cap_level }), n.id);
     for (const r of n.recipes) if (!/^[a-z0-9_.-]+:[a-z0-9_.\/-]+$/.test(r)) add('warn', _('Recipe id "{r}" ({id}) should look like mod:recipe_name.', { r, id: n.id }), n.id);
     for (const r of n.click_recipes || []) if (!/^[a-z0-9_.-]+:[a-z0-9_.\/-]+$/.test(r)) add('warn', _('Right-click recipe id "{r}" ({id}) should look like namespace:file_name.', { r, id: n.id }), n.id);
     { const fine = n.attributes.filter(a => Math.abs(Number(a.amount) * 100 - Math.round(Number(a.amount) * 100)) > 1e-6);
       if (fine.length) add('info', _('"{id}" has amounts with more than 2 decimals ({v}). Values like 0.01 are easier to read.', { id: n.id, v: fine.map(a => a.amount).join(', ') }), n.id); }
-    for (const l of t.links.values()) if (l.from === n.id && l.min_level > (n.max_level || 1)) add('error', _('A link from "{id}" needs level {lv}, but that node only goes up to level {max}.', { id: n.id, lv: l.min_level, max: n.max_level || 1 }), n.id);
     { const ch = [...t.links.values()].filter(l => l.type === 'choice' && l.from === n.id).length; if (ch && ((t.choice_limits || {})[n.id] ?? 1) === 0) { const g = (t.choice_groups || {})[n.id];
       if (![...t.nodes.values()].some(o => (o.group_bonus || {})['choice:' + n.id] > 0 || (g && (o.group_bonus || {})['choices:' + g] > 0))) add('warn', _('The choice of "{id}" allows 0 picks and no node opens it: its options can never be taken.', { id: n.id }), n.id); }
     if (ch === 1) add('info', _('"{id}" has only one choice link: a choice needs at least two options.', { id: n.id }), n.id); }
@@ -1869,12 +2179,12 @@ function validateTree(t) {
     }
     for (const c of n.unlock_commands) if (c.startsWith('/')) add('info', _('Unlocked command with a leading "/" in {id}: the slash is ignored.', { id: n.id }), n.id);
     if (n.cost < 0) add('error', _('"{title}" ({id}) has a negative cost.', { title: n.title, id: n.id }), n.id);
-    if (n.kind === 'and' && n.require > 0 && incoming(t, n.id).size < n.require) add('error', _('"{title}" ({id}) requires {req} neighbors but only has {have} incoming links.', { title: n.title, id: n.id, req: n.require, have: incoming(t, n.id).size }), n.id);
     if (!/^[a-z0-9_.:\/-]+$/.test(n.icon) || !n.icon.includes(':')) add('warn', _('Doubtful icon format in {id}: "{icon}" (use mod:item).', { id: n.id, icon: n.icon }), n.id);
     if (S.tex.size && !S.tex.has(n.icon) && !n.icon.startsWith('minecraft:')) add('info', _('Icon "{icon}" ({id}) is not in the loaded textures.', { icon: n.icon, id: n.id }), n.id);
     for (const a of n.attributes) {
       if (a.condition) condProblems(a.condition).forEach(m => add('error', _('Attribute condition in {id}: {m}', { id: n.id, m }), n.id));
       if (!attrInfo(a.attribute)) add('info', _('Attribute "{attr}" ({id}) is not in the library: make sure its mod is installed.', { attr: a.attribute, id: n.id }), n.id);
+      else if (attrInfo(a.attribute).verified === false) add('info', _('Attribute "{attr}" ({id}) is not checked yet (Settings → Attribute library).', { attr: a.attribute, id: n.id }), n.id);
       if (!Number.isFinite(a.amount)) add('error', _('Invalid amount in {id} ({attr}).', { id: n.id, attr: a.attribute }), n.id);
     }
     for (const c of n.commands) if (c.startsWith('/')) add('info', _('Command with a leading "/" in {id}: the slash is ignored.', { id: n.id }), n.id);
@@ -2055,10 +2365,6 @@ function drawNode(n, z, selected, hovered) {
     ctx.shadowColor = '#000'; ctx.shadowBlur = 3;
     ctx.fillText((n.icon.split(':')[1] || n.icon).slice(0, 2), 0, 1); ctx.shadowBlur = 0;
   }
-  if (n.kind === 'and') {
-    ctx.fillStyle = '#ffe97a'; ctx.font = `bold ${Math.round(r * 0.7)}px system-ui,sans-serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-    ctx.fillText('&' + (n.require > 0 ? n.require : '∀'), r * 0.35, r * 0.95);
-  }
   if (S.searchQ && S.srch.has(n.id)) {   // search hit: bright ring
     ctx.strokeStyle = '#ffe97a'; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.arc(0, 0, frameRadius(n) + 7, 0, 7); ctx.stroke();
     ctx.strokeStyle = '#ffe97a55'; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(0, 0, frameRadius(n) + 12, 0, 7); ctx.stroke();
@@ -2171,7 +2477,6 @@ function draw() {
         typeArrow(l, x, y, dx, dy, portal ? '#d2b4ff' : '#ffffff', 1.25);
       }
       ctx.globalAlpha = 1;
-      if (l.min_level > 0) badges.push([a, b, l]);
       if (hot && isDirected(l)) animate = true;
     }
     if (animate) requestDraw();   // keep the dashes marching while a long link is highlighted
@@ -2185,16 +2490,6 @@ function draw() {
       ctx.strokeStyle = color; ctx.lineWidth = (hot ? 3 : l.type === 'choice' ? 2.6 : 2) / 1;
       ctx.beginPath(); linkPath(a, b, l); ctx.stroke();
       if (isDirected(l) && Math.hypot(b.x - a.x, b.y - a.y) >= 20) { const [mx, my] = linkMid(a, b, l); typeArrow(l, mx, my, b.x - a.x, b.y - a.y, color, 1); }
-      if (l.min_level > 0) badges.push([a, b, l]);
-    }
-    // "needs level N of the origin" badges, on top of the lines
-    for (const [a, b, l] of badges) {
-      const t3 = 0.3, cx0 = (a.x + b.x) / 2 - (b.y - a.y) * (l.curve || 0), cy0 = (a.y + b.y) / 2 + (b.x - a.x) * (l.curve || 0), u = 1 - t3;
-      const x = u * u * a.x + 2 * u * t3 * cx0 + t3 * t3 * b.x, y = u * u * a.y + 2 * u * t3 * cy0 + t3 * t3 * b.y, txt = '≥' + l.min_level;
-      ctx.font = 'bold 9px system-ui'; const w = ctx.measureText(txt).width + 8;
-      ctx.fillStyle = '#141008f0'; ctx.strokeStyle = '#ffb347'; ctx.lineWidth = 1.2;
-      ctx.beginPath(); ctx.roundRect(x - w / 2, y - 7, w, 14, 7); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#ffd08a'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(txt, x, y + 0.5);
     }
     // link preview
     if (S.tool === 'link' && linkFrom && t.nodes.has(linkFrom)) {
@@ -2218,7 +2513,7 @@ function draw() {
       for (let k = 0; k < mm; k++) {
         const [qx, qy] = mirrorApply(k, gx, gy);
         const tpl = $('#copySel').checked && S.sel.size === 1 ? S.cur.nodes.get([...S.sel][0]) : null;
-        const g = tpl ? { shape: tpl.shape, kind: tpl.kind, group: tpl.group, form: tpl.form } : { shape: $('#newShape').value, kind: $('#newKind').value, group: '', form: addState.form || 'circle' };
+        const g = tpl ? { shape: tpl.shape, kind: 'normal', group: tpl.group, form: tpl.form } : { shape: $('#newShape').value, kind: 'normal', group: '', form: addState.form || 'circle' };
         ctx.save(); ctx.translate(qx, qy); drawFrame(g, RADIUS[g.shape], k === 0 ? (tpl ? nodeColor(tpl) : addColor()) : '#6aa9ff'); ctx.restore();
       }
       ctx.globalAlpha = 1;
@@ -2339,7 +2634,7 @@ cv.addEventListener('pointermove', e => {
     const id = h ? h.id : null;
     if (id !== S.hover) {
       S.hover = id;
-      $('#hint').textContent = h ? `${h.title}  ·  ${h.id}  ·  ${h.shape}/${h.kind}  ·  ${_('cost')} ${h.cost}` : toolHint(S.tool);
+      $('#hint').textContent = h ? `${h.title}  ·  ${h.id}  ·  ${h.shape}  ·  ${_('cost')} ${h.cost}` : toolHint(S.tool);
     }
     if (h && (S.tool === 'view' || e.altKey)) showNodeTip(h, sx, sy); else hideNodeTip();
   }
@@ -2450,8 +2745,7 @@ function nodeTipHTML(n) {
   const row = (title, items) => items.length ? `<div class="tips"><span>${esc(_(title))}</span>${items.map(x => `<div>${x}</div>`).join('')}</div>` : '';
   const lv = Math.max(1, n.max_level || 1);
   const cost = lv > 1 && n.cost_step ? `${n.cost} (+${n.cost_step}/${_('level')})` : String(n.cost);
-  const head = [`${_('cost')} ${esc(cost)}`, lv > 1 ? `${_('Max level')} ${lv}` : '', n.start ? '★ ' + _('Start node') : '',
-    n.kind !== 'normal' ? esc(n.kind) : ''].filter(Boolean).join(' · ');
+  const head = [`${_('cost')} ${esc(cost)}`, lv > 1 ? `${_('Max level')} ${lv}` : '', n.start ? '★ ' + _('Start node') : ''].filter(Boolean).join(' · ');
   return `<div class="tipt" style="${n.color ? 'border-color:' + esc(n.color) : ''}">${esc(n.title)}</div>
     <div class="tiph">${esc(n.id)} · ${head}</div>
     ${(n.description || []).length ? `<div class="tipd">${n.description.map(esc).join('<br>')}</div>` : ''}
@@ -2462,7 +2756,7 @@ function nodeTipHTML(n) {
     ${row('Opens trees', (n.unlock_trees || []).map(esc))}
     ${row('Commands', [...n.commands.map(esc), ...n.unlock_commands.map(c => esc(_('unlocks') + ' /' + c.replace(/^\//, '')))])}
     ${row('Requires', [
-      ...(n.requires_prev_level > 1 ? [esc(_('previous node at level {lv}', { lv: n.requires_prev_level }))] : []),
+      ...(n.requires_nodes || []).map(e => esc((S.cur?.nodes.get(reqId(e))?.title || reqId(e)) + (reqLevel(e) > 1 ? ' · ' + _('level') + ' ' + reqLevel(e) : ''))),
       ...n.requires_advancements.map(a => esc(_('advancement') + ' ' + a)),
       ...n.requires_items.map(i => esc(i.count + '× ' + i.item)),
       ...n.requires_attributes.map(a => esc((attrInfo(a.attribute)?.name || a.attribute) + ' ≥ ' + a.amount)),
@@ -2527,7 +2821,7 @@ const UI = {
     mb.hidden = !orph.length;
     if (orph.length) { mb.textContent = '⚠ ' + _('Mirror: {n} nodes have no mirrored copy', { n: orph.length }); mb.title = _('Click to select them'); mb.onclick = () => { S.sel = new Set(orph.map(n => n.id)); UI.refreshInspector(); requestDraw(); }; }
     $('#stMode').textContent = S.root ? _('Folder: {name}', { name: S.root.name }) : (HAS_FS ? _('No folder open') : _('File mode (this browser cannot write to folders)'));
-    $('#fileInfo').textContent = t ? _('in-game id: {id}', { id: gameId(t.ns, t.name) }) : '';
+    // the in-game id is shown in the tree panel (the header no longer has a file label)
     $('#welcome').innerHTML = t && t.nodes.size ? '' : `<div style="font-size:18px;color:#c8ccd8">${esc(_('Empty tree'))}</div>${esc(_('Pick Add (A) and click to place nodes, or open your datapack.'))}`;
   },
 
@@ -2560,6 +2854,7 @@ function renderInspector() {
   if (!t) { el.innerHTML = ''; return; }
   const nodes = selNodes();
   if (!nodes.length) {
+    el.classList.add('tree-mode');
     el.innerHTML = `
       <h3>${esc(_('Skilltree'))}</h3>
       ${lab('Title (tab)')}<input data-tf="title" value="${esc(t.title)}">
@@ -2568,7 +2863,7 @@ function renderInspector() {
       <div class="muted small">${esc(_('in-game id:'))} <b>${esc(gameId(t.ns, t.name))}</b>${t.handle ? esc(' · ' + _('renaming = creating a new tree')) : ''}</div>
       ${lab('Tab icon')}
       <div class="row">${iconPrev(t.icon)}<input data-tf="icon" list="itemList" value="${esc(t.icon)}"></div>
-      ${lab('Background (texture)')}<input data-tf="background" value="${esc(t.background)}">
+      ${lab('Background (texture)')}<input data-tf="background" list="bgList" value="${esc(t.background)}">
       <div class="muted small" style="margin-top:3px">${esc(_('This default value draws the dark night background in game; any other texture is tiled and darkened behind the tree.'))}</div>
       ${lab('Exclusive group (empty = normal tree)')}<input data-tf="exclusive_group" placeholder="class" value="${esc(t.exclusive_group || '')}">
       <div class="muted small" style="margin-top:3px">${esc(_('Trees with the same group exclude each other: the first one a player uses locks the rest, until a node with "Opens trees" unlocks them.'))}</div>
@@ -2605,32 +2900,69 @@ function renderInspector() {
   const v = f => common(nodes, f);
   const val = f => (v(f) === undefined ? '' : esc(v(f)));
   const ph = f => (v(f) === undefined ? `placeholder="${esc(_('(several)'))}"` : '');
-  const kind = v('kind'), shape = v('shape');
+  const shape = v('shape'), form = v('form') || 'circle';
+  const cnt = k => (one ? k(n0) : 0);
+  const nAttr = one ? n0.attributes.length : '';
+  const nReq = one ? (n0.requires_nodes || []).length + n0.requires_advancements.length + n0.requires_items.length + n0.requires_attributes.length + ((n0.cap_nodes || []).length ? 1 : 0) + (n0.group ? 1 : 0) : '';
+  const nRew = one ? n0.recipes.length + (n0.click_recipes || []).length + (n0.unlock_trees || []).length + n0.unlock_commands.length + n0.commands.length + n0.refund_commands.length : '';
+  const tabBtn = (k, l, c) => `<button data-itab="${k}" class="${inspTab === k ? 'on' : ''}" role="tab" aria-selected="${inspTab === k}">${esc(_(l))}${c ? `<span class="cnt">${c}</span>` : ''}</button>`;
+  const seg = (f, map, cur) => `<div class="segbtns">${Object.entries(map).map(([k, l]) => `<button type="button" data-setf="${f}" data-val="${k}" class="${k === cur ? 'on' : ''}" ${l.length <= 2 ? `title="${esc(_(k[0].toUpperCase() + k.slice(1)))}"` : ''}>${esc(l)}</button>`).join('')}</div>`;
+  el.classList.remove('tree-mode');
   el.innerHTML = `
-    <h3>${one ? esc(_('ID: {id}', { id: n0.id })) : esc(_('{n} nodes selected', { n: nodes.length }))}</h3>
-    <label style="text-transform:none;display:flex;gap:6px;align-items:center;margin:2px 0 8px;color:var(--text)"><input type="checkbox" id="propMirror" ${S.propMirror === false ? '' : 'checked'}> ${esc(_('Apply changes to mirrored nodes too'))}</label>
-    ${lab('Title')}<input data-f="title" value="${val('title')}" ${ph('title')}>
-    ${lab('Icon (item id, other mods too)')}
-    <div class="row">${iconPrev(v('icon'))}<input data-f="icon" list="itemList" value="${val('icon')}" ${ph('icon')}></div>
-    <div class="row"><div>${lab('Size (visual only)')}<select data-f="shape">${opts({ small: _('Small'), medium: _('Medium'), large: _('Large') }, shape)}</select></div>
-    <div>${lab('Cost (skill points)')}<input data-f="cost" type="number" min="0" value="${val('cost')}" ${ph('cost')}></div></div>
-    <div class="row"><div>${lab('Shape')}<select data-f="form">${opts({ circle: _('Circle'), square: _('Square'), diamond: _('Diamond'), star: _('Star') }, v('form') || 'circle')}</select></div></div>
-    <label style="text-transform:none;display:flex;gap:6px;align-items:center;margin:10px 0 0;color:var(--text)"><input type="checkbox" data-f="start" ${v('start') === true ? 'checked' : ''}> ${esc(_('Start node (the player may begin here, always available)'))}</label>
-    <div class="row"><div>${lab('Max level')}<input data-f="max_level" type="number" min="1" value="${val('max_level')}" ${ph('max_level')}></div>
-    <div>${lab('Extra cost per level')}<input data-f="cost_step" type="number" value="${val('cost_step')}" ${ph('cost_step')}></div></div>
-    <div class="muted small" style="margin-top:3px">${esc(_('Max level above 1: the player can buy this node several times. Attributes are multiplied by the level; level k costs cost + (k-1) × extra.'))}</div>
-    <div class="row"><div>${lab('Type')}<select data-f="kind">${opts({ normal: _('Normal'), and: _('AND') }, kind)}</select></div>
-    <div ${kind === 'and' ? '' : 'style="visibility:hidden"'}>${lab('Requires (neighbors, 0 = all)')}<input data-f="require" type="number" min="0" value="${val('require')}"></div></div>
-    <div class="row"><div>${lab('Previous node must be level')}<input data-f="requires_prev_level" type="number" min="1" value="${val('requires_prev_level')}" ${ph('requires_prev_level')}></div></div>
-    ${lab('Color')}
-    <div class="row"><input type="color" class="fixed" data-f="color" value="${v('color') || '#c9a24a'}"><button class="fixed" id="clearColor">${esc(_('No color'))}</button><span class="muted small">${v('color') ? esc(v('color')) : esc(_('no tint'))}</span></div>
-    <div class="swatches">${PALETTE.map(c => `<div class="swatch" data-sw="${c}" style="background:${c}"></div>`).join('')}</div>
-    ${lab('Description (one line per row)')}<textarea data-f="description" data-lines ${ph('description')}>${esc((v('description') || []).join('\n'))}</textarea>
-    <label>${esc(_('Attributes'))}${one ? '' : esc(' ' + _('(shared by the selected nodes: a change applies to all of them)'))}</label>
-    <div id="attrRows">${one ? n0.attributes.map((a, i) => attrRow(a, i)).join('') : multiAttrRows(selNodes())}</div>
-    <div class="row"><select id="addAttr"><option value="">${esc(_('＋ Add from library…'))}</option>${S.libs.attrs.map(a => `<option value="${esc(a.id)}">${esc(_(a.name || a.id))}  (${esc(a.id)})</option>`).join('')}</select>
-    <button class="fixed" id="addAttrBlank">${esc(_('＋ Blank'))}</button></div>
-    <div class="muted small">${esc(_('Negative amount = penalty. Bonuses and penalties can be mixed in one node.'))}</div>
+    <div class="insp-head">${iconPrev(v('icon'))}
+      <div style="flex:1;min-width:0">${one ? `<input class="ttl" data-f="title" aria-label="${esc(_('Title'))}" value="${val('title')}">` : `<div style="font-size:16px;font-weight:600">${esc(_('{n} nodes selected', { n: nodes.length }))}</div>`}
+        <div class="sub">${one ? esc(_('id: {id}', { id: n0.id })) + (n0.max_level > 1 ? ' · ' + esc(_('{n} levels', { n: n0.max_level })) : '') + (n0.group ? ' · ' + esc(n0.group) : '') : esc(_('Changes apply to all of them'))}</div></div></div>
+    <div class="insp-tabs" role="tablist">${tabBtn('node', 'Node')}${tabBtn('attr', 'Attributes', nAttr)}${tabBtn('req', 'Requires', nReq)}${tabBtn('rew', 'Rewards', nRew)}</div>
+    <div class="insp-body">
+    <div class="insp-pane" data-pane="node" ${inspTab === 'node' ? '' : 'hidden'}>
+      ${one ? '' : `${lab('Title')}<input data-f="title" value="${val('title')}" ${ph('title')}>`}
+      ${lab('Icon (item id, other mods too)')}<input data-f="icon" list="itemList" value="${val('icon')}" ${ph('icon')}>
+      ${lab('Size')}${seg('shape', { small: _('Small'), medium: _('Medium'), large: _('Large') }, shape)}
+      ${lab('Shape')}${seg('form', { circle: '●', square: '■', diamond: '◆', star: '★' }, form)}
+      <div class="row"><div>${lab('Cost (skill points)')}<input data-f="cost" type="number" min="0" value="${val('cost')}" ${ph('cost')}></div>
+        <div>${lab('Extra cost per level')}<input data-f="cost_step" type="number" value="${val('cost_step')}" ${ph('cost_step')}></div></div>
+      ${lab('Levels')}<div class="stepper"><button type="button" data-step="max_level" data-d="-1" aria-label="${esc(_('One level less'))}">−</button><input data-f="max_level" type="number" min="1" value="${val('max_level')}" ${ph('max_level')}><button type="button" data-step="max_level" data-d="1" aria-label="${esc(_('One level more'))}">+</button>
+        <span class="muted small" data-it title="${esc(_('Max level above 1: the player can buy this node several times. Attributes are multiplied by the level; level k costs cost + (k-1) × extra.'))}">ⓘ</span></div>
+      <label style="text-transform:none;display:flex;gap:6px;align-items:center;margin:12px 0 0;color:var(--text)"><input type="checkbox" data-f="start" ${v('start') === true ? 'checked' : ''}> ${esc(_('Start node (the player may begin here, always available)'))}</label>
+      <label style="text-transform:none;display:flex;gap:6px;align-items:center;margin:6px 0 0;color:var(--text)"><input type="checkbox" id="propMirror" ${S.propMirror === false ? '' : 'checked'}> ${esc(_('Apply changes to mirrored nodes too'))}</label>
+      <details class="sec" data-sk="more" ${secOpen.has('more') ? 'open' : ''} style="margin-top:12px"><summary>${esc(_('More options (colour, description)'))}</summary>
+      ${lab('Color')}
+      <div class="row"><input type="color" class="fixed" data-f="color" value="${v('color') || '#c9a24a'}"><button class="fixed" id="clearColor">${esc(_('No color'))}</button><span class="muted small">${v('color') ? esc(v('color')) : esc(_('no tint'))}</span></div>
+      <div class="swatches">${PALETTE.map(c => `<div class="swatch" data-sw="${c}" style="background:${c}"></div>`).join('')}</div>
+      ${lab('Description (one line per row)')}<textarea data-f="description" data-lines ${ph('description')}>${esc((v('description') || []).join('\n'))}</textarea>
+      </details>
+    </div>
+    <div class="insp-pane" data-pane="attr" ${inspTab === 'attr' ? '' : 'hidden'}>
+      ${one ? '' : `<div class="muted small" style="margin-bottom:6px">${esc(_('(shared by the selected nodes: a change applies to all of them)'))}</div>`}
+      <div id="attrRows">${one ? n0.attributes.map((a, i) => attrRow(a, i)).join('') : multiAttrRows(selNodes())}</div>
+      <div class="row"><select id="addAttr"><option value="">${esc(_('＋ Add from library…'))}</option>${S.libs.attrs.map(a => `<option value="${esc(a.id)}">${esc(_(a.name || a.id))}  (${esc(a.id)})</option>`).join('')}</select>
+      <button class="fixed" id="addAttrBlank">${esc(_('＋ Blank'))}</button></div>
+      <div class="muted small">${esc(_('Negative amount = penalty. Bonuses and penalties can be mixed in one node.'))}</div>
+    </div>
+    <div class="insp-pane" data-pane="req" ${inspTab === 'req' ? '' : 'hidden'}>
+      <div class="card"><h4>${esc(_('To unlock'))}</h4>
+
+    ${lab('Required nodes (one per line: id, or id:level)')}
+    <textarea data-f="requires_nodes" data-lines placeholder="merchant_mastery&#10;greater_toughness:5">${esc((v('requires_nodes') || []).join('\n'))}</textarea>
+    <div class="muted small">${esc(_('No link needed. Add :level to ask for that level or more, e.g. greater_toughness:5.'))}</div>
+    <div class="row"><div>${lab('How many of them (0 = all)')}<input data-f="requires_count" type="number" min="0" value="${val('requires_count') || 0}"></div></div>
+    <div class="gl-sub">${esc(_('Higher levels'))}</div>
+    <div class="row"><div>${lab('Free up to level (0 = no cap)')}<input data-f="cap_level" type="number" min="0" value="${val('cap_level') || 0}"></div>
+      <div>${lab('How many of them (0 = all)')}<input data-f="cap_count" type="number" min="0" value="${val('cap_count') || 0}"></div></div>
+    ${lab('Higher levels need (one per line: id, or id:level)')}
+    <textarea data-f="cap_nodes" data-lines placeholder="soldier_mastery&#10;mage_mastery">${esc((v('cap_nodes') || []).join('\n'))}</textarea>
+    <div class="muted small">${esc(_('E.g. free up to level 5; levels 6+ need 2 of these nodes.'))}</div>
+    ${lab('Required advancements (ids, one per line)')}
+    <textarea data-f="requires_advancements" data-lines placeholder="minecraft:story/enter_the_nether">${esc((v('requires_advancements') || []).join('\n'))}</textarea>
+    <div class="row"><select id="addAdv"><option value="">${esc(_('＋ Add a vanilla advancement…'))}</option>${VANILLA_ADVS.map(a => `<option>${a}</option>`).join('')}</select></div>
+    ${lab('Minimum attribute values (one per line: attribute amount)')}
+    <textarea data-f="requires_attributes" data-attrreq list="attrList" placeholder="minecraft:generic.max_health 30">${esc((v('requires_attributes') || []).map(a => a.attribute + ' ' + a.amount).join('\n'))}</textarea>
+    <div class="row"><select id="addAttrReq"><option value="">${esc(_('＋ Add from library…'))}</option>${S.libs.attrs.map(a => `<option value="${esc(a.id)}">${esc(_(a.name || a.id))}  (${esc(a.id)})</option>`).join('')}</select></div>
+    <div class="muted small">${esc(_('The player\'s current value must reach this to take the first level. It is only checked then: if the value drops later the node is kept.'))}</div>
+    ${lab('Items handed to the tree (one per line: item count)')}
+    <textarea data-f="requires_items" data-items placeholder="minecraft:diamond 3">${esc((v('requires_items') || []).map(i => i.item + ' ' + i.count).join('\n'))}</textarea>
+    <div class="muted small">${esc(_('Consumed when the first level is taken; given back when the node is fully refunded.'))}</div>
+          </div>
     <details class="sec" data-sk="group" ${secOpen.has('group') ? 'open' : ''}><summary>${esc(_('Limited groups'))}${v('group') ? ' · ' + esc(v('group')) : ''}</summary>
     <div class="muted small" style="margin-top:2px">${esc(_('Optional. The group counts how many of its nodes the player takes ("pick 2 of 4"). For a whole path, put the group only on its first node. Groups are created in the tree settings (click empty space).'))}</div>
     <div class="gl-sub">${esc(_('Limited nodes'))}</div>
@@ -2653,28 +2985,9 @@ function renderInspector() {
     <div id="gbRowsLink" class="gb-list">${gbRows(one && n0, 'link')}</div>
     ${one && choiceForks(S.cur).length ? `<button data-gbadd="link" style="margin-top:4px">${esc(_('＋ One more pick at a choice'))}</button>` : `<div class="muted small">${esc(_('No choices yet.'))}</div>`}
     </details>
-    <details class="sec" data-sk="req" ${secOpen.has('req') ? 'open' : ''}><summary>${esc(_('Requirements to unlock'))}</summary>
-    ${lab('Required nodes (ids, one per line; no link needed)')}
-    <textarea data-f="requires_nodes" data-lines placeholder="merchant_mastery&#10;alchemist_mastery">${esc((v('requires_nodes') || []).join('\n'))}</textarea>
-    <div class="row"><div>${lab('How many of them (0 = all)')}<input data-f="requires_count" type="number" min="0" value="${val('requires_count') || 0}"></div></div>
-    <div class="gl-sub">${esc(_('Higher levels'))}</div>
-    <div class="row"><div>${lab('Free up to level (0 = no cap)')}<input data-f="cap_level" type="number" min="0" value="${val('cap_level') || 0}"></div>
-      <div>${lab('How many of them (0 = all)')}<input data-f="cap_count" type="number" min="0" value="${val('cap_count') || 0}"></div></div>
-    ${lab('Higher levels need (ids, one per line)')}
-    <textarea data-f="cap_nodes" data-lines placeholder="soldier_mastery&#10;mage_mastery">${esc((v('cap_nodes') || []).join('\n'))}</textarea>
-    <div class="muted small">${esc(_('E.g. free up to level 5; levels 6+ need 2 of these nodes.'))}</div>
-    ${lab('Required advancements (ids, one per line)')}
-    <textarea data-f="requires_advancements" data-lines placeholder="minecraft:story/enter_the_nether">${esc((v('requires_advancements') || []).join('\n'))}</textarea>
-    <div class="row"><select id="addAdv"><option value="">${esc(_('＋ Add a vanilla advancement…'))}</option>${VANILLA_ADVS.map(a => `<option>${a}</option>`).join('')}</select></div>
-    ${lab('Minimum attribute values (one per line: attribute amount)')}
-    <textarea data-f="requires_attributes" data-attrreq list="attrList" placeholder="minecraft:generic.max_health 30">${esc((v('requires_attributes') || []).map(a => a.attribute + ' ' + a.amount).join('\n'))}</textarea>
-    <div class="row"><select id="addAttrReq"><option value="">${esc(_('＋ Add from library…'))}</option>${S.libs.attrs.map(a => `<option value="${esc(a.id)}">${esc(_(a.name || a.id))}  (${esc(a.id)})</option>`).join('')}</select></div>
-    <div class="muted small">${esc(_('The player\'s current value must reach this to take the first level. It is only checked then: if the value drops later the node is kept.'))}</div>
-    ${lab('Items handed to the tree (one per line: item count)')}
-    <textarea data-f="requires_items" data-items placeholder="minecraft:diamond 3">${esc((v('requires_items') || []).map(i => i.item + ' ' + i.count).join('\n'))}</textarea>
-    <div class="muted small">${esc(_('Consumed when the first level is taken; given back when the node is fully refunded.'))}</div>
-    </details>
-    <details class="sec" data-sk="rew" ${secOpen.has('rew') ? 'open' : ''}><summary>${esc(_('Rewards (any combination)'))}</summary>
+    </div>
+    <div class="insp-pane" data-pane="rew" ${inspTab === 'rew' ? '' : 'hidden'}>
+
     ${lab('Recipes unlocked (ids, one per line)')}<textarea data-f="recipes" data-lines placeholder="minecraft:diamond_sword">${esc((v('recipes') || []).join('\n'))}</textarea>
     <div class="muted small">${esc(_('Added to the recipe book while the node is taken. Use the recipe type waifing_skilltree:skill_locked so only players with the node can craft it (no gamerule needed).'))}</div>
     ${lab('Right-click recipes unlocked (ids, one per line)')}<textarea data-f="click_recipes" data-lines placeholder="mymod:sharpen_sword">${esc((v('click_recipes') || []).join('\n'))}</textarea>
@@ -2686,9 +2999,12 @@ function renderInspector() {
     ${lab('Commands on take (no leading "/", %player%, %level%)')}<textarea data-f="commands" data-lines placeholder="give %player% minecraft:apple 1">${esc((v('commands') || []).join('\n'))}</textarea>
     <div class="muted small">${esc(_('Runs every time a level is gained. Start a line with "@1 " to run it only on level 1.'))}</div>
     ${lab('Commands on refund')}<textarea data-f="refund_commands" data-lines>${esc((v('refund_commands') || []).join('\n'))}</textarea>
-    </details>
-    <div class="row" style="margin-top:14px"><button id="inspDup">${esc(_('Duplicate'))}</button><button id="inspDel" class="danger">${esc(_('Delete'))}</button></div>`;
+        </div>
+    </div>
+    <div class="insp-actions"><button id="inspDup">${esc(_('Duplicate'))}</button><button id="inspDel" class="danger">${esc(_('Delete'))}</button></div>`;
 }
+/** Tab shown in the node panel (remembered while editing). */
+var inspTab = 'node';
 /** Which collapsible inspector sections are open (all closed by default; remembered while editing). */
 var secOpen = new Set();
 document.getElementById('inspector').addEventListener('toggle', e => {
@@ -2857,6 +3173,17 @@ function readBonusRows() {
 }
 insp.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || !S.cur) return;
+  if (b.dataset.itab) {   // node panel tabs
+    inspTab = b.dataset.itab;
+    $$('#inspector [data-itab]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-selected', x === b); });
+    $$('#inspector [data-pane]').forEach(p => { p.hidden = p.dataset.pane !== inspTab; });
+    return;
+  }
+  if (b.dataset.setf) { setField(b.dataset.setf, b.dataset.val, true); renderInspector(); return; }   // size / shape buttons
+  if (b.dataset.step) {   // levels − / +
+    const n0 = selNodes()[0]; if (!n0) return;
+    setField(b.dataset.step, Math.max(1, (n0[b.dataset.step] || 1) + Number(b.dataset.d)), true); renderInspector(); return;
+  }
   if (b.id === 'glAdd') { let i = 1; while (('group_' + i) in (S.cur.group_limits || {})) i++; S.cur.group_limits = { ...(S.cur.group_limits || {}), ['group_' + i]: 2 }; S.cur.dirty = true; UI.refreshAll(); }
   else if (b.dataset.gl === 'del') { const g = b.closest('.gl-row').dataset.g; b.closest('.gl-row').remove(); readGroupRows();
     for (const n of S.cur.nodes.values()) { if (n.group === g) n.group = ''; if (n.group_bonus) delete n.group_bonus[g]; } commit(); UI.refreshAll(); }
@@ -2902,10 +3229,11 @@ insp.addEventListener('change', e => {
     else if (el.type === 'checkbox') val = el.checked;
     else if (el.type === 'number') val = el.value === '' ? 0 : parseFloat(el.value);
     else val = el.value;
-    if (f === 'max_level' || f === 'requires_prev_level') val = Math.max(1, Math.round(val) || 1);
+    if (f === 'max_level') val = Math.max(1, Math.round(val) || 1);
     if (f === 'cap_level' || f === 'cap_count') val = Math.max(0, Math.round(val) || 0);
-    const structural = f === 'kind' || f === 'shape' || f === 'form' || f === 'icon' || f === 'color' || f === 'start';
+    const structural = f === 'max_level' || f === 'shape' || f === 'form' || f === 'icon' || f === 'color' || f === 'start';
     setField(f, val, true);
+    if (f === 'title') { renderInspector(); return; }   // commit() already renamed the id after the title
     if (structural) renderInspector();
     return;
   }
@@ -2998,7 +3326,8 @@ async function openFolder(handle) {
     S.rootHasMeta = await handle.getFileHandle('pack.mcmeta').then(() => true, () => false);
     S.trees = found;
     if (!found.length) { toast(_('No trees in that folder; starting with a new one.')); addTree('my_pack', 'skilltree', _('New tree')); }
-    S.trees.forEach(t => { resetHistory(t); t.dirty = false; });
+    S.trees.forEach(t => { resetHistory(t); t.dirty = !!t.idsRenamed; });
+    idsNote(S.trees);
     S.cur = null; UI.selectTree(S.trees[0]);
     toast(_('{n} tree(s) loaded from "{name}".', { n: found.length, name: handle.name }));
   } catch (e) { if (e.name !== 'AbortError') toast(_('Could not open the folder: {err}', { err: e.message })); }
@@ -3007,9 +3336,10 @@ async function openFolder(handle) {
 /** Entry point for everything that is not the direct-save folder: file picker, folder input, drag & drop. */
 async function importItems(items) {
   toast(_('Reading {n} file(s)…', { n: items.length }), 1500);
-  const { found, notes } = await gatherTrees(items);
+  const { found, notes, extras } = await gatherTrees(items);
   notes.slice(0, 4).forEach(n => toast(n, 7000));
   if (!found.length) { toast(_('No skill trees found. Looking for data/<namespace>/waifingskilltree/trees/*.json (inside a folder, a .zip or a .jar) or a loose tree .json.'), 8000); return; }
+  pendingExtras = extras;
   if (isPristine()) { applyImport(found.map(f => ({ f, action: 'new' }))); return; }
   showImportDialog(found);
 }
@@ -3042,8 +3372,12 @@ function uniqueName(ns, name) {
   return n;
 }
 
+/** Non-tree files (recipes, click recipes, pack.mcmeta...) of the datapack being imported; kept for the .zip export. */
+let pendingExtras = new Map();
 function applyImport(rows) {
-  if (isPristine()) S.trees = [];
+  if (isPristine()) { S.trees = []; S.extra = new Map(); }
+  for (const [k, v] of pendingExtras) if (!S.extra.has(k) || k !== 'pack.mcmeta') S.extra.set(k, v);
+  pendingExtras = new Map();
   let last = null, added = 0, replaced = 0, merged = 0;
   for (const { f, action } of rows) {
     try {
@@ -3069,6 +3403,13 @@ function applyImport(rows) {
   if (replaced) parts.push(_('{n} replaced', { n: replaced }));
   if (merged) parts.push(_('{n} merged (the merged nodes are selected: drag them into place)', { n: merged }));
   toast(parts.join(' · '));
+  idsNote(S.trees);
+}
+/** After loading: says how many ids were renamed to match their names (the tree then counts as unsaved). */
+function idsNote(trees) {
+  const n = trees.reduce((a, t) => a + (t.idsRenamed || 0), 0);
+  trees.forEach(t => { t.idsRenamed = 0; });
+  if (n) setTimeout(() => toast(_('{n} node ids renamed to match their names. Save to keep it.', { n }), 7000), 1200);
 }
 
 /** Copies every node and link of `src` into `dst` with a unique id prefix, and selects the new nodes. */
@@ -3131,22 +3472,20 @@ window.addEventListener('drop', e => {
 
 /* ---------- saving ---------- */
 async function saveAction() {
-  if (!S.root && HAS_FS && S.trees.length) {      // nothing opened from a folder yet: pick where the unzipped datapack goes
+  // Save only ever writes into a folder; the .zip is Export's job
+  if (!HAS_FS) { toast(_(SAVE_OFF_MSG), 10000); return; }
+  if (!S.root) {      // nothing opened from a folder yet: pick the datapack folder to save into
     let dir;
     try { dir = await window.showDirectoryPicker({ mode: 'readwrite' }); } catch (e) { return; }
     S.root = dir; S.rootHasMeta = false;
     try { await dir.getFileHandle('pack.mcmeta'); S.rootHasMeta = true; } catch (e) { /* new folder */ }
-    S.trees.forEach(t => { t.handle = null; });
+    S.trees.forEach(t => { t.handle = null; t.dirty = true; });
   }
-  if (S.root) {
-    try { await saveToFolder(); toast(_('Saved into the datapack folder. In game: /reload')); }
-    catch (e) { toast(_('Error while saving: {err}', { err: e.message })); }
-  } else if (S.trees.length === 1) {
-    download(S.cur.name.split('/').pop() + '.json', treeJSONText(S.cur)); S.cur.dirty = false;
-    toast(_('Downloaded {file}. Put it at {path}', { file: S.cur.name.split('/').pop() + '.json', path: treePath(S.cur) }));
-  } else { exportZip(); S.trees.forEach(t => { t.dirty = false; }); toast(_('Datapack downloaded (.zip). Put it in world/datapacks and run /reload.')); }
+  try { await saveToFolder(); toast(_('Saved into the folder "{name}". In game: /reload', { name: S.root.name })); }
+  catch (e) { toast(_('Error while saving: {err}', { err: e.message })); }
   UI.refreshAll();
 }
+const SAVE_OFF_MSG = 'Save writes straight into the datapack folder, and this browser does not allow that (Brave has it switched off, Firefox and Safari do not have it). Use Chrome or Edge, or in Brave turn on brave://flags/#file-system-access-api and restart it. Export .zip works everywhere.';
 
 /* ---------- validation ---------- */
 function showProblems() {
@@ -3154,6 +3493,8 @@ function showProblems() {
   if (!t) return;
   const P = validateTree(t), body = $('#problemsBody');
   const count = s => P.filter(p => p.sev === s).length;
+  const vc = $('#valCount'), bad = count('error') + count('warn');
+  vc.hidden = !bad; vc.textContent = bad; vc.classList.toggle('err', count('error') > 0);
   body.innerHTML = P.length
     ? `<p class="muted">${esc(_('{e} errors · {w} warnings · {i} notes. Click one to jump to the node.', { e: count('error'), w: count('warn'), i: count('info') }))}</p><ul class="problems">${P.map((p, i) => `<li class="sev-${p.sev}" data-idx="${i}">${esc(p.msg)}</li>`).join('')}</ul>`
     : `<p style="color:var(--ok)">${esc(_('✔ No problems. Every node is reachable and all rules are met.'))}</p>`;
@@ -3222,7 +3563,7 @@ async function loadTextures() {
 /* ---------- help ---------- */
 function renderHelp() {
   const lines = [
-    '<b>Open datapack folder</b>: choose the folder that contains <code>data/</code>. It reads <code>data/*/waifingskilltree/trees/*.json</code> and <b>Save</b> writes back to the same folder (Chrome/Edge). In other browsers (Brave, Firefox, Safari) the folder still opens, but Save downloads a .zip.',
+    '<b>Open datapack folder</b>: choose the folder that contains <code>data/</code>. It reads <code>data/*/waifingskilltree/trees/*.json</code> and <b>Save</b> writes back to the same folder (Chrome/Edge). <b>Export .zip</b> downloads the whole datapack, recipes included. In other browsers (Brave, Firefox, Safari) the folder still opens, but only Export works.',
     '<b>Open files</b>: pick one or several <code>.json</code> trees, <code>.zip</code> datapacks (a top-level folder inside the zip is fine) or <code>.jar</code> files. You can also drag and drop files, zips or folders onto the page. When something is already open you choose, per tree, to add it, replace the open one or merge it into the current tree.',
     '<b>Wheel</b> = zoom · <b>middle button</b> or <b>Space+drag</b> = move the view · <b>Shift</b> = add to selection · <b>Ctrl</b> = flip grid snapping for that action (free ↔ snap).',
     '<b>Add</b>: click empty space. <b>Shift+click</b> links the new node to the selected one (to draw chains quickly).',
@@ -3252,7 +3593,8 @@ $('#dirInput').onchange = e => {
   importItems(f.map(file => ({ path: file.webkitRelativePath || file.name, file, loose: false })));
 };
 $('#btnSave').onclick = saveAction;
-$('#btnZip').onclick = () => { exportZip(); toast(_('Datapack downloaded. Put it in world/datapacks and run /reload.')); };
+if (!HAS_FS) { $('#btnSave').disabled = true; $('#btnSave').dataset.kt = SAVE_OFF_MSG; $('#btnSave').title = _(SAVE_OFF_MSG); }
+$('#btnZip').onclick = async () => { await exportZip(); toast(_('Datapack downloaded. Put it in world/datapacks and run /reload.')); };
 $('#btnUndo').onclick = undo; $('#btnRedo').onclick = redo;
 $('#btnValidate').onclick = showProblems;
 $('#btnLibs').onclick = openLibs;
@@ -3400,6 +3742,103 @@ setLang(LANG);
   });
 })();
 
+
+/* ---------- top bar menus, tool flyouts and the View popover ---------- */
+(function menus() {
+  const pairs = [['#btnOpen', '#openMenu'], ['#btnSettings', '#settingsMenu']];
+  const closeAll = except => { for (const [, m] of pairs) if ($(m) !== except) $(m).hidden = true; };
+  for (const [b, m] of pairs) $(b).addEventListener('click', e => { e.stopPropagation(); const el = $(m), open = el.hidden; closeAll(); el.hidden = !open; });
+  for (const [, m] of pairs) $(m).addEventListener('click', e => { if (e.target.closest('button')) $(m).hidden = true; });
+  // tool flyouts (Arrange, Rotate and mirror, Actions): one open at a time
+  const flyBtns = $$('[data-fly]');
+  const setFly = id => { for (const f of $$('.flyout')) f.classList.toggle('open', f.id === id); flyBtns.forEach(b => b.classList.toggle('on', b.dataset.fly === id)); };
+  flyBtns.forEach(b => b.addEventListener('click', e => { e.stopPropagation(); setFly($('#' + b.dataset.fly).classList.contains('open') ? null : b.dataset.fly); }));
+  // View popover: the old options bar
+  $('#btnView').addEventListener('click', e => { e.stopPropagation(); $('#app').classList.toggle('view-open'); });
+  document.addEventListener('click', e => {
+    if (!e.target.closest('.menu-wrap')) closeAll();
+    if (!e.target.closest('.flyout') && !e.target.closest('[data-fly]')) setFly(null);
+    if (!e.target.closest('#optbar') && !e.target.closest('#btnView')) $('#app').classList.remove('view-open');
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeAll(); setFly(null); $('#app').classList.remove('view-open'); } });
+  $('#btnAttrLib').addEventListener('click', () => openAttrLib());
+})();
+
+/* ---------- attribute library: what the trees use, checked / not checked / unknown ---------- */
+let alFilter = 'all';
+function attrUsage() {   // attribute id -> number of nodes (every open tree) that use it
+  const m = new Map();
+  for (const t of S.trees) for (const n of t.nodes.values()) {
+    const ids = new Set([...n.attributes.map(a => a.attribute), ...n.requires_attributes.map(a => a.attribute)]);
+    for (const id of ids) if (id) m.set(id, (m.get(id) || 0) + 1);
+  }
+  return m;
+}
+// not in the library: "unknown" only when it looks like a typo of a known id, otherwise just "not checked"
+function attrStatus(id) { const a = attrInfo(id); return !a ? (suggestAttr(id) ? 'bad' : 'new') : a.verified === false ? 'new' : 'ok'; }
+function lev(a, b) {   // edit distance, for "did you mean"
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+  return d[a.length][b.length];
+}
+function suggestAttr(id) {
+  let best = null, bd = Infinity;
+  for (const a of S.libs.attrs) { if (a.verified === false) continue; const dd = lev(id, a.id); if (dd < bd) { bd = dd; best = a.id; } }
+  return best && bd <= Math.max(3, Math.round(id.length * 0.25)) ? best : null;
+}
+function openAttrLib() { renderAttrLib(); $('#dlgAttrLib').showModal(); }
+function renderAttrLib() {
+  const use = attrUsage();
+  const ids = [...new Set([...use.keys(), ...S.libs.attrs.filter(a => a.verified === false).map(a => a.id)])];
+  const rows = ids.map(id => ({ id, st: attrStatus(id), n: use.get(id) || 0 })).sort((a, b) => ({ bad: 0, new: 1, ok: 2 }[a.st] - { bad: 0, new: 1, ok: 2 }[b.st]) || b.n - a.n);
+  const count = k => rows.filter(r => k === 'all' || r.st === k).length;
+  $('#alChips').innerHTML = [['all', 'All'], ['ok', 'Verified'], ['new', 'Not checked'], ['bad', 'Unknown']]
+    .map(([k, l]) => `<button data-alf="${k}" class="${alFilter === k ? 'on' : ''}">${esc(_(l))} ${count(k)}</button>`).join('');
+  const label = { ok: '✔ ' + _('Verified'), new: '? ' + _('Not checked'), bad: '⚠ ' + _('Unknown') };
+  const list = rows.filter(r => alFilter === 'all' || r.st === alFilter);
+  $('#alList').innerHTML = `<div class="al-row head"><div>${esc(_('Status'))}</div><div>${esc(_('Attribute'))}</div><div>${esc(_('Used in'))}</div><div></div></div>` + (list.length ? list.map(r => {
+    const sug = r.st === 'bad' ? suggestAttr(r.id) : null;
+    const acts = r.st === 'bad'
+      ? `${sug ? `<button class="primary" data-alfix="${esc(r.id)}" data-to="${esc(sug)}">${esc(_('Fix in {n} nodes', { n: r.n }))}</button>` : ''}<button data-alok="${esc(r.id)}">${esc(_('It\'s correct'))}</button>`
+      : r.st === 'new' ? `<button data-alok="${esc(r.id)}">${esc(_('Mark verified'))}</button>` : `<button data-alundo="${esc(r.id)}" class="muted">${esc(_('Undo'))}</button>`;
+    return `<div class="al-row ${r.st === 'bad' ? 'unknown' : ''}"><div class="st-${r.st}">${esc(label[r.st])}</div>
+      <div><div class="id">${esc(r.id)}</div>${sug ? `<div class="muted small">${esc(_('Did you mean'))} <span class="id">${esc(sug)}</span>?</div>` : ''}</div>
+      <div class="muted">${esc(_('{n} nodes', { n: r.n }))}</div><div class="acts">${acts}</div></div>`;
+  }).join('') : `<div class="muted" style="padding:12px">${esc(_('Nothing here.'))}</div>`);
+}
+$('#dlgAttrLib').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const lib = S.libs.attrs, find = id => lib.find(a => a.id === id);
+  if (b.dataset.alf) alFilter = b.dataset.alf;
+  else if (b.dataset.alok) { const a = find(b.dataset.alok); if (a) delete a.verified; else lib.push({ id: b.dataset.alok, name: '', amount: 1, operation: 'add' }); saveLibs(); refreshDatalists(); }
+  else if (b.dataset.alundo) { const a = find(b.dataset.alundo); if (a) a.verified = false; saveLibs(); }
+  else if (b.dataset.alfix) {   // replace a wrong id in every node of every open tree
+    const from = b.dataset.alfix, to = b.dataset.to; let n = 0;
+    for (const t of S.trees) for (const node of t.nodes.values()) {
+      let hit = false;
+      for (const a of node.attributes) if (a.attribute === from) { a.attribute = to; hit = true; }
+      for (const a of node.requires_attributes) if (a.attribute === from) { a.attribute = to; hit = true; }
+      if (hit) { n++; t.dirty = true; }
+    }
+    commit(); UI.refreshAll(); toast(_('{a} → {b} in {n} nodes', { a: from, b: to, n }));
+  }
+  else if (b.id === 'alFromTrees') { let k = 0; for (const id of attrUsage().keys()) if (!find(id)) { lib.push({ id, name: '', amount: 1, operation: 'add', verified: false }); k++; } saveLibs(); refreshDatalists(); toast(_('{n} attributes added as not checked', { n: k })); }
+  else if (b.id === 'alExport') download('attribute_library.json', JSON.stringify(lib, null, 2) + '\n', 'application/json');
+  else if (b.id === 'alImport') { $('#attrLibInput').click(); return; }
+  else if (b.id === 'alClose') { $('#dlgAttrLib').close(); return; }
+  else return;
+  renderAttrLib();
+});
+$('#attrLibInput').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const merged = new Map(S.libs.attrs.map(a => [a.id, a]));
+    for (const a of parseAttrLib(await f.text())) merged.set(a.id, { ...(merged.get(a.id) || {}), ...a });
+    S.libs.attrs = [...merged.values()]; saveLibs(); refreshDatalists(); renderAttrLib(); toast(_('Library imported.'));
+  } catch (err) { toast(_('Could not read that file: {err}', { err: err.message })); }
+});
+
 /* ============================================================
    View aids (colour modes, shapes, regions, values, minimap),
    curved links and the Arrange tools.
@@ -3430,7 +3869,7 @@ function nodeColor(n) {
   const mode = $('#colorMode')?.value || 'branch';
   if (mode === 'category') { const c = nodeCategory(n); return c ? c[2] : '#6b6f7a'; }
   if (mode === 'group') return n.group ? hashColor(n.group) : (n.color ? n.color + '66' : '#55596288');
-  if (mode === 'kind') return n.start ? '#ffd34a' : S.cur && hasPortal(S.cur, n.id) ? '#a070ff' : n.kind === 'and' ? '#ffe97a' : n.group ? '#ff7a59' : n.max_level > 1 ? '#7fe3a1' : '#8d93a1';
+  if (mode === 'kind') return n.start ? '#ffd34a' : S.cur && hasPortal(S.cur, n.id) ? '#a070ff' : n.group ? '#ff7a59' : n.max_level > 1 ? '#7fe3a1' : '#8d93a1';
   return n.color || FRAME;
 }
 const isKeystone = n => !!n.group;   // nodes of a limited group are choices: bronze keystone frame
@@ -3753,7 +4192,7 @@ function updateLegend() {
   const mode = $('#colorMode').value;
   let rows = [];
   if (mode === 'category') rows = CATS.map(c => [c[2], _(c[1])]).concat([['#6b6f7a', _('Other / empty')]]);
-  if (mode === 'kind') rows = [['#ffd34a', _('Start')], ['#ff7a59', _('Keystone')], ['#7fe3a1', _('Several levels')], ['#a070ff', _('Portal')], ['#ffe97a', _('AND')], ['#8d93a1', _('Normal')]];
+  if (mode === 'kind') rows = [['#ffd34a', _('Start')], ['#ff7a59', _('Keystone')], ['#7fe3a1', _('Several levels')], ['#a070ff', _('Portal')], ['#8d93a1', _('Normal')]];
   if (mode === 'group' && S.cur) {
     const gs = new Map();
     for (const n of S.cur.nodes.values()) if (n.group) gs.set(n.group, hashColor(n.group));
@@ -3980,7 +4419,7 @@ updateLegend();
    the menu to change it; picking only changes the choice, it never places a node.
    Right-click on a node selects it, middle-click on a node deletes it. */
 const ADD_SIZES = [['small', 'Small'], ['medium', 'Notable'], ['large', 'Large']];
-const ADD_TYPES = [['normal', 'Normal', '#8d93a1'], ['start', 'Start', '#ffd34a'], ['and', 'AND', '#ffe97a']];
+const ADD_TYPES = [['normal', 'Normal', '#8d93a1'], ['start', 'Start', '#ffd34a']];
 const SIZE_COL = { small: '#8d93a1', medium: '#6aa9ff', large: '#e0604f' };
 const addState = { shape: 'small', type: 'normal', copy: false, color: '', form: 'circle' };
 try { Object.assign(addState, JSON.parse(localStorage.getItem('wf.add3') || '{}')); } catch (e) { /* storage unavailable */ }
@@ -3993,7 +4432,7 @@ function addColor() { return addState.color || (addState.type === 'normal' ? SIZ
 /** Draws a size (with the current type's marks and colour) as a tiny node picture into a 36×36 css-px canvas. */
 function drawPresetIcon(cnv, shape, type) {
   const d = 2, c = cnv.getContext('2d'); cnv.width = 36 * d; cnv.height = 36 * d;
-  const kind = type === 'and' ? type : 'normal';
+  const kind = 'normal';
   const fake = { shape, kind, group: '', form: addState.form }, r = RADIUS[shape], s = 14 / (frameRadius(fake) * ({ diamond: 1.25, square: 1.0, star: 1.4 }[addState.form] || 1));
   const col = addState.color || (type === 'normal' ? SIZE_COL[shape] : ADD_TYPES.find(t => t[0] === type)[2]);
   c.setTransform(d * s, 0, 0, d * s, 18 * d, 18 * d);
@@ -4008,7 +4447,6 @@ function drawPresetIcon(cnv, shape, type) {
 }
 function syncAddUI() {
   $('#newShape').value = addState.shape;
-  $('#newKind').value = addState.type === 'and' ? 'and' : 'normal';
   $('#newStart').checked = addState.type === 'start';
   $('#copySel').checked = addState.copy;
   $('#newColor').value = addState.color;
@@ -4216,10 +4654,8 @@ function syncLinkMenu() {
   const cur = editLink ? editLink.type : $('#linkType').value;
   $$('#linkMenuItems .lkitem').forEach(b => b.classList.toggle('on', b.dataset.lt === cur));
   $('#linkMenu .am-title').textContent = editLink ? _('This link') : _('Link type');
-  $('#lkLevelRow').hidden = !editLink;
   $('#lkModeBox').hidden = !!editLink;
   $$('#lkModes button').forEach(b => b.classList.toggle('on', b.dataset.lm === (S.linkMode || 'normal')));
-  if (editLink) $('#lkLevel').value = editLink.min_level || 0;
   }
 function openLinkMenu(cx, cy, link) {
   editLink = link || null;
@@ -4242,12 +4678,6 @@ $('#linkMenu').onclick = e => {
   $('#linkType').value = b.dataset.lt; $('#linkType').dispatchEvent(new Event('change')); closeLinkMenu();
   toast(_('Link type: {t}', { t: _(LINK_TYPES.find(x => x[0] === b.dataset.lt)[1]) }));
 };
-$('#lkLevel').addEventListener('change', () => {
-  if (!editLink) return;
-  const v = Math.max(0, parseInt($('#lkLevel').value, 10) || 0);
-  for (const l of mirroredLinks(S.cur, editLink)) l.min_level = v;
-  commit();
-});
 /** The link plus its counterparts under the active mirror (same as editing nodes). */
 function mirroredLinks(t, l) {
   const out = [l], a = t.nodes.get(l.from), b = t.nodes.get(l.to);

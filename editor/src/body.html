@@ -1,26 +1,39 @@
 <div id="app">
   <header id="top">
-    <span class="brand">Waifing Skilltree · Editor</span>
-    <button id="btnOpenDir" data-i data-it title="Choose the datapack root folder (the one with pack.mcmeta and data/)">Open datapack folder</button>
-    <button id="btnOpenFiles" data-i data-it title="Open .json trees, .zip datapacks or .jar files (you can pick several)">Open files…</button>
-    <button id="btnSave" class="primary" data-i data-it title="Save the datapack as a folder (unzipped) — Ctrl+S">Save</button>
-    <button id="btnZip" data-i>⬇ Export .zip</button>
+    <span class="brand">Waifing Editor</span>
+    <nav id="tabs"></nav>
+    <span class="grow"></span>
+    <div class="menu-wrap">
+      <button id="btnOpen" class="tb" aria-haspopup="true"><span class="ico">📂</span><span data-i>Open</span> ▾</button>
+      <div class="dropdown" id="openMenu" hidden>
+        <button id="btnOpenDir" data-i data-it title="Choose the datapack root folder (the one with pack.mcmeta and data/)">Open datapack folder</button>
+        <button id="btnOpenFiles" data-i data-it title="Open .json trees, .zip datapacks or .jar files (you can pick several)">Open files…</button>
+      </div>
+    </div>
+    <button id="btnSave" class="primary tb" data-i data-it title="Save into the datapack folder — Ctrl+S">Save</button>
+    <button id="btnZip" class="tb" data-it title="Download the whole datapack as a .zip (recipes included)"><span class="ico">⬇</span><span data-i>Export .zip</span></button>
     <span class="sep"></span>
-    <button id="btnUndo" data-it title="Undo (Ctrl+Z)">↶</button>
-    <button id="btnRedo" data-it title="Redo (Ctrl+Y)">↷</button>
-    <button id="btnValidate" data-i>✔ Validate</button>
-    <button id="btnLibs" data-i>Libraries</button>
-    <button id="btnHelp" data-it title="Help">?</button>
-    <input id="search" type="search" data-ip placeholder="Search nodes… (Ctrl+F)" autocomplete="off"><span id="searchInfo" class="muted small"></span>
-    <select id="lang" class="fixed" aria-label="Language" style="width:auto"><option value="en">English</option><option value="es">Español</option></select>
-    <span id="fileInfo"></span>
+    <button id="btnUndo" class="tb sq" data-it title="Undo (Ctrl+Z)">↶</button>
+    <button id="btnRedo" class="tb sq" data-it title="Redo (Ctrl+Y)">↷</button>
+    <button id="btnValidate" class="tb" data-it title="Look for problems in the trees"><span data-i>Validate</span><span id="valCount" class="badge" hidden></span></button>
+    <label class="searchbox"><span class="ico">⌕</span><input id="search" type="search" data-ip placeholder="Search nodes… (Ctrl+F)" autocomplete="off"></label><span id="searchInfo" class="muted small"></span>
+    <div class="menu-wrap">
+      <button id="btnSettings" class="tb sq" data-it title="Settings: language, attribute library, items and textures, help" aria-haspopup="true">⚙</button>
+      <div class="dropdown right" id="settingsMenu" hidden>
+        <label class="dd-label" data-i>Language</label>
+        <select id="lang" class="fixed" aria-label="Language"><option value="en">English</option><option value="es">Español</option></select>
+        <button id="btnAttrLib" data-i data-it title="Attributes your trees use: mark them as checked or fix wrong ids">Attribute library</button>
+        <button id="btnLibs" data-i data-it title="Item list, textures and the raw attribute list">Items and textures</button>
+        <button id="btnHelp" data-i>Help</button>
+      </div>
+    </div>
     <input id="fileInput" type="file" accept=".json,.zip,.jar,application/json,application/zip" multiple hidden>
     <input id="dirInput" type="file" webkitdirectory multiple hidden>
     <input id="libInput" type="file" accept=".json,application/json" hidden>
     <input id="texInput" type="file" webkitdirectory multiple hidden>
+    <input id="attrLibInput" type="file" accept=".json,application/json" hidden>
   </header>
-  <div id="banner" hidden><span data-i>This browser can't write straight into a folder (Brave, Firefox and Safari block that feature). Everything else works: open folders, .zip and .json files, and Save downloads a .zip you can drop into world/datapacks.</span><button id="bannerClose" data-it title="Dismiss">✕</button></div>
-  <nav id="tabs"></nav>
+  <div id="banner" hidden><span data-i>This browser can't write straight into a folder (Brave has it switched off, Firefox and Safari don't have it), so Save is off. Everything else works: open folders, .zip and .json files, and Export .zip downloads the whole datapack for world/datapacks.</span><button id="bannerClose" data-it title="Dismiss">✕</button></div>
   <div id="optbar">
     <div class="og" title="Grid" data-it>
       <span class="ol" data-i>Grid</span>
@@ -73,17 +86,19 @@
   </div>
   <main>
     <aside id="tools">
-      <div class="group">
-        <h3 data-i>Tool</h3>
-        <div class="toolgrid" id="toolBtns">
-          <button data-tool="select" class="wide" data-it title="Click: select · Drag: move · Drag on empty space: box select · Right-click a node: menu (delete, duplicate) · Delete key: delete"><i>⬚</i><span data-i>Select/Move</span> <kbd>V</kbd></button>
-          <button data-tool="view"><i>◉</i><span data-i>Preview</span> <kbd>P</kbd></button>
-          <button data-tool="add"><i>✚</i><span data-i>Add</span> <kbd>A</kbd></button>
-          <button data-tool="link"><i>⟋</i><span data-i>Connect</span> <kbd>L</kbd></button>
-          <button data-tool="bend"><i>⌒</i><span data-i>Curve links</span> <kbd>B</kbd></button>
-        </div>
+      <div class="rail" id="toolBtns">
+        <button data-tool="select" data-it title="Select / move (V) · Click: select · Drag: move · Drag on empty space: box select · Right-click a node: menu"><i>⬚</i><span data-i>Select/Move</span> <kbd>V</kbd></button>
+        <button data-tool="view" data-it title="Preview (P): nothing can be moved by accident"><i>◉</i><span data-i>Preview</span> <kbd>P</kbd></button>
+        <button data-tool="add" data-it title="Add nodes (A)"><i>✚</i><span data-i>Add</span> <kbd>A</kbd></button>
+        <button data-tool="link" data-it title="Connect nodes (L)"><i>⟋</i><span data-i>Connect</span> <kbd>L</kbd></button>
+        <button data-tool="bend" data-it title="Curve links (B)"><i>⌒</i><span data-i>Curve links</span> <kbd>B</kbd></button>
       </div>
-      <div class="group">
+      <div class="rail rail-fly">
+        <button data-fly="fArrange" data-it title="Arrange selection"><i>▦</i></button>
+        <button data-fly="fRotate" data-it title="Rotate and mirror"><i>⟳</i></button>
+        <button data-fly="fActions" data-it title="Actions: fit view, colours"><i>⋯</i></button>
+      </div>
+      <div class="group flyout" id="fArrange">
         <h3 data-i>Arrange selection</h3>
         <div class="toolgrid">
           <button id="arrSpread" data-it title="Spread the selection apart (nothing selected = whole tree). With Mirror on it keeps the symmetry. Shift = bigger step. Key ]"><span data-i>⤧ Spread</span></button>
@@ -108,7 +123,7 @@
         <label data-i>Step (distance between nodes)</label>
         <input id="arrStep" type="number" min="30" max="200" value="56">
       </div>
-      <div class="group">
+      <div class="group flyout" id="fRotate">
         <h3 data-i>Rotate and mirror</h3>
         <div class="row" style="align-items:center;gap:6px">
           <input id="rotAngle" type="number" step="any" value="90" style="width:80px;flex:none" data-it title="Angle (°)">
@@ -131,7 +146,7 @@
           <button id="arrMirrorFix" class="wide" data-it title="Makes the mirrored copies follow the selected nodes again (Mirror mode)"><span data-i>⟲ Repair mirror</span></button>
         </div>
       </div>
-      <div class="group">
+      <div class="group flyout" id="fActions">
         <h3 data-i>Actions</h3>
         <div class="row" style="flex-direction:column;align-items:stretch">
           <button id="btnFit" data-i>⤢ Fit view</button>
@@ -142,9 +157,8 @@
     </aside>
     <section id="stage">
       <canvas id="cv"></canvas>
-      <button class="pt pt-left" data-pt="left" data-it title="Show / hide the node panel">◀</button>
-      <button class="pt pt-right" data-pt="right" data-it title="Show / hide the tools panel">▶</button>
-      <button class="pt pt-top" data-pt="top" data-it title="Show / hide the options bar">▲</button>
+      <button class="pt pt-right" data-pt="right" data-it title="Show / hide the node panel">▶</button>
+      <div id="viewBar"><button id="btnView" class="chipbtn" aria-haspopup="true"><span data-i>View</span> ▾</button><button id="stMirrorChip" class="chipbtn" hidden></button></div>
       <div id="welcome"></div>
       <div id="hint"></div>
       <div id="nodeTip" hidden></div>
@@ -166,10 +180,9 @@
         <div id="addMenuColors" class="swatches"></div>
         <div class="row" style="margin-top:4px"><input type="color" id="addMenuPick" class="fixed" data-it title="Custom color"><button id="addMenuCopy" class="chip" type="button" data-it title="New nodes copy everything from the selected node (attributes, icon, colour…)"><span data-i>⧉ Copy selected node</span></button></div>
         <select id="newShape" hidden><option value="small">small</option><option value="medium">medium</option><option value="large">large</option></select>
-        <select id="newKind" hidden><option value="normal">normal</option><option value="and">and</option></select>
         <input type="checkbox" id="newStart" hidden><input type="checkbox" id="copySel" hidden><input id="newColor" hidden>
       </div>
-      <div id="linkMenu" hidden><div id="lkModeBox"><div class="am-title" data-i>Connect mode</div><div class="seg lkmodes" id="lkModes"><button type="button" data-lm="normal" data-i data-it title="Click A then B; the next click starts a new link">Normal</button><button type="button" data-lm="chain" data-i data-it title="B becomes the next A: draw a path node by node (same as holding Shift)">Continuous</button><button type="button" data-lm="static" data-i data-it title="A stays selected: link several nodes to the same origin">Static</button></div></div><div class="am-title" data-i>Link type</div><div id="linkMenuItems"></div><label id="lkLevelRow" class="lklevel" hidden><span data-i>Needs the origin at level</span> <input id="lkLevel" type="number" min="0" max="100" value="0"> <span class="muted small" data-i>(0 = just taken)</span></label></div>
+      <div id="linkMenu" hidden><div id="lkModeBox"><div class="am-title" data-i>Connect mode</div><div class="seg lkmodes" id="lkModes"><button type="button" data-lm="normal" data-i data-it title="Click A then B; the next click starts a new link">Normal</button><button type="button" data-lm="chain" data-i data-it title="B becomes the next A: draw a path node by node (same as holding Shift)">Continuous</button><button type="button" data-lm="static" data-i data-it title="A stays selected: link several nodes to the same origin">Static</button></div></div><div class="am-title" data-i>Link type</div><div id="linkMenuItems"></div></div>
       <div id="dropHint" data-i>Drop .json, .zip or folders here to import</div>
     </section>
     <aside id="inspector"></aside>
@@ -180,7 +193,24 @@
 <datalist id="attrList"></datalist>
 <datalist id="itemList"></datalist>
 <datalist id="advList"></datalist>
+<datalist id="bgList">
+  <option value="minecraft:textures/gui/advancements/backgrounds/stone.png">Default (night) / Stone</option>
+  <option value="minecraft:textures/gui/advancements/backgrounds/adventure.png">Adventure</option>
+  <option value="minecraft:textures/gui/advancements/backgrounds/husbandry.png">Husbandry</option>
+  <option value="minecraft:textures/gui/advancements/backgrounds/nether.png">Nether</option>
+  <option value="minecraft:textures/gui/advancements/backgrounds/end.png">The End</option>
+  <option value="minecraft:textures/block/nether_bricks.png">Nether Bricks</option>
+</datalist>
 
+<dialog id="dlgAttrLib">
+  <div class="row" style="align-items:flex-start">
+    <div><h2 style="margin:0" data-i>Attribute library</h2><div class="muted" data-i>Attributes your trees use. Mark the ones you checked in game: Validate stops warning about them.</div></div>
+    <button class="fixed" id="alImport" data-i>Import file…</button><button class="fixed" id="alExport" data-i>Export file</button><button class="fixed" id="alFromTrees" data-i data-it title="Adds every attribute your trees use that is not in the library yet, as not checked">Add from trees</button>
+  </div>
+  <div class="al-chips" id="alChips"></div>
+  <div id="alList"></div>
+  <div class="row" style="margin-top:12px;justify-content:flex-end"><button class="fixed" id="alClose" data-i>Close</button></div>
+</dialog>
 <dialog id="dlgProblems"><h2 data-i>Validation</h2><div id="problemsBody"></div><div class="row" style="margin-top:12px"><button class="fixed" id="closeProblems" data-i>Close</button></div></dialog>
 
 <dialog id="dlgNewTree">

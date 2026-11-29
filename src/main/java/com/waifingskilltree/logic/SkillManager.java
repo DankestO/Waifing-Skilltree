@@ -358,44 +358,78 @@ public final class SkillManager {
 
     // ------------------------------------------------------------ atributos
 
-    /** Quita todos los modificadores de este mod y vuelve a aplicar los de los nodos tomados. */
+    /** Id of the one modifier the trees give to an attribute with an operation (the same on client and server). */
+    public static UUID modifierId(Attribute attr, AttributeModifier.Operation op) {
+        ResourceLocation key = ForgeRegistries.ATTRIBUTES.getKey(attr);
+        return UUID.nameUUIDFromBytes((MOD_PREFIX + key + ":" + op.name()).getBytes(StandardCharsets.UTF_8));
+    }
+
+    /**
+     * Applies the bonuses of every taken node, summed into ONE modifier per attribute and operation
+     * (10 nodes of +0.2 spell power = a single +2), so Apothic Attributes and the player data stay short.
+     * Multiply-total bonuses are multiplied together first, so the result is exactly the same as one per node.
+     * The modifiers stay permanent: transient ones are missing while the player loads, which would cut a
+     * high max health back to 20 on every login.
+     */
     public static void applyAttributes(ServerPlayer p) {
         PlayerSkills s = get(p);
         if (s == null) return;
 
+        // what the trees give now: attribute -> {addition, multiply_base, multiply_total (as a product)}
+        Map<Attribute, double[]> sums = new LinkedHashMap<>();
+        for (var te : s.taken.entrySet()) {
+            SkillTree t = TreeStorage.get(te.getKey());
+            if (t == null) continue;
+            for (var ne : te.getValue().entrySet()) {
+                int level = ne.getValue().size();
+                SkillNode n = t.nodes.get(ne.getKey());
+                if (n == null || level <= 0) continue;
+                for (AttrMod am : n.attributes) {
+                    Attribute attr = am.resolve();
+                    if (attr == null || p.getAttribute(attr) == null) continue;
+                    if (s.disabled.contains(am.attribute())) continue;                     // switched off by the player
+                    if (am.condition() != null && !am.condition().test(p)) continue;   // conditional bonus currently off
+                    double[] v = sums.computeIfAbsent(attr, k -> new double[]{0, 0, 1});
+                    double x = am.amount() * level;
+                    switch (am.op()) {
+                        case ADDITION -> v[0] += x;
+                        case MULTIPLY_BASE -> v[1] += x;
+                        case MULTIPLY_TOTAL -> v[2] *= 1 + x;
+                    }
+                }
+            }
+        }
+        Map<UUID, AttributeModifier> want = new HashMap<>();
+        Map<UUID, Attribute> wantAttr = new HashMap<>();
+        for (var e : sums.entrySet()) {
+            double[] v = e.getValue();
+            double[] amounts = {v[0], v[1], v[2] - 1};
+            AttributeModifier.Operation[] ops = AttributeModifier.Operation.values();
+            for (int i = 0; i < 3; i++) {
+                if (Math.abs(amounts[i]) < 1.0E-9) continue;
+                UUID id = modifierId(e.getKey(), ops[i]);
+                want.put(id, new AttributeModifier(id, MOD_PREFIX + ForgeRegistries.ATTRIBUTES.getKey(e.getKey()) + ":" + ops[i].name(), amounts[i], ops[i]));
+                wantAttr.put(id, e.getKey());
+            }
+        }
+
+        // remove ours that changed or are no longer given (old per-node modifiers too), keep the ones that are equal
         for (Attribute a : ForgeRegistries.ATTRIBUTES.getValues()) {
             AttributeInstance inst = p.getAttribute(a);
             if (inst == null) continue;
             List<AttributeModifier> old = new ArrayList<>();
             for (AttributeModifier m : inst.getModifiers()) {
-                if (m.getName().startsWith(MOD_PREFIX) || m.getName().startsWith(LEGACY_PREFIX)) old.add(m);
+                if (!m.getName().startsWith(MOD_PREFIX) && !m.getName().startsWith(LEGACY_PREFIX)) continue;
+                AttributeModifier w = want.get(m.getId());
+                if (w != null && wantAttr.get(m.getId()) == a && w.getOperation() == m.getOperation() && Math.abs(w.getAmount() - m.getAmount()) < 1.0E-9) {
+                    want.remove(m.getId());   // already right: nothing to resend
+                } else old.add(m);
             }
             old.forEach(inst::removeModifier);
         }
-
-        for (var te : s.taken.entrySet()) {
-            SkillTree t = TreeStorage.get(te.getKey());
-            if (t == null) continue;
-            for (var ne : te.getValue().entrySet()) {
-                String nodeId = ne.getKey();
-                int level = ne.getValue().size();
-                SkillNode n = t.nodes.get(nodeId);
-                if (n == null || level <= 0) continue;
-                for (int i = 0; i < n.attributes.size(); i++) {
-                    AttrMod am = n.attributes.get(i);
-                    Attribute attr = am.resolve();
-                    if (attr == null) continue;
-                    if (s.disabled.contains(am.attribute())) continue;                     // switched off by the player
-                    if (am.condition() != null && !am.condition().test(p)) continue;   // conditional bonus currently off
-                    AttributeInstance inst = p.getAttribute(attr);
-                    if (inst == null) continue;
-                    String key = te.getKey() + ":" + nodeId + ":" + i;
-                    UUID id = UUID.nameUUIDFromBytes(key.getBytes(StandardCharsets.UTF_8));
-                    if (inst.getModifier(id) == null) {
-                        inst.addPermanentModifier(new AttributeModifier(id, MOD_PREFIX + key, am.amount() * level, am.op()));
-                    }
-                }
-            }
+        for (var e : want.entrySet()) {
+            AttributeInstance inst = p.getAttribute(wantAttr.get(e.getKey()));
+            if (inst != null && inst.getModifier(e.getKey()) == null) inst.addPermanentModifier(e.getValue());
         }
         if (p.getHealth() > p.getMaxHealth()) p.setHealth(p.getMaxHealth());
         CONDITION_SIGS.put(p, conditionSignature(p, s));

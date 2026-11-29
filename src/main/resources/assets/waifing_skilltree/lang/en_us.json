@@ -10,8 +10,6 @@
   "waifingskilltree.node.cost": "Cost: %s skill points",
   "waifingskilltree.msg.respec": "Skills reset.",
   "waifingskilltree.msg.not_available": "You can't take this node yet.",
-  "waifingskilltree.node.and_all": "Requires every connected path taken",
-  "waifingskilltree.node.and": "Requires %s connected nodes taken",
   "waifingskilltree.node.wormhole": "Portal: leads to a far node",
   "waifingskilltree.node.start": "Starting node",
   "waifingskilltree.msg.need_advancement": "You haven't earned the required advancement yet.",
@@ -24,7 +22,6 @@
   "waifingskilltree.node.recipes": "Unlocks %s recipe(s)",
   "waifingskilltree.node.command": "Unlocks command %s",
   "waifingskilltree.node.level": "Level %s / %s",
-  "waifingskilltree.node.prev_level": "Previous node must be level %s",
   "waifingskilltree.node.maxed": "Max level",
   "waifingskilltree.node.per_level": " per level",
   "waifingskilltree.tip.upgrade": "Left click: level up",
@@ -97,7 +94,7 @@
   "waifingskilltree.search.none": "No results",
   "waifingskilltree.buy": "%s lvl",
   "waifingskilltree.buy.tip": "Buy 1 skill point for %s experience levels.\nEach purchase costs 1 level more than the last (1, 2, 3, 4…).",
-  "waifingskilltree.lines.tip": "Show every connection (L key).\nOff: only your path and what you can buy stand out.",
+  "waifingskilltree.lines.tip": "Hide far connections: the long silver and violet links stay hidden until you reach one of their ends or hover them.",
   "waifingskilltree.screen.begin": "Pick a node with a golden star to begin",
   "waifingskilltree.msg.bought": "Bought 1 skill point for %s levels (%s available)",
   "waifingskilltree.msg.buy_no_levels": "You need %s levels to buy a point (you have %s).",
@@ -113,7 +110,6 @@
   "waifingskilltree.node.group_bonus": "+%s to the %s limit",
   "waifingskilltree.node.choice_closed": "You chose another path: %s",
   "waifingskilltree.node.choice_open": "Choice: taking it closes the other paths of this fork",
-  "waifingskilltree.node.link_level": "Requires %s at level %s",
   "waifingskilltree.node.choice_bonus": "+%s more pick at the choice of %s",
   "waifingskilltree.node.choice_pool_bonus": "+%s extra pick shared by the choices of %s",
   "waifingskilltree.node.choice_pool": "Uses an extra pick of %s (%s left)",
@@ -127,5 +123,6 @@
   "waifingskilltree.attrs.hint": "Click: switch off/on  * = conditional",
   "waifingskilltree.tip.shift": "Hold Shift: requirements",
   "waifingskilltree.node.requirements": "Requirements",
-  "waifingskilltree.node.req_advancement": "Advancement: %s"
+  "waifingskilltree.node.req_advancement": "Advancement: %s",
+  "waifingskilltree.node.req_level": "level %s"
 }

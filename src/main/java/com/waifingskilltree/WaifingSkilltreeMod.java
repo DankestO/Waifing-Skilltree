@@ -36,7 +36,7 @@ public class WaifingSkilltreeMod {
         modBus.addListener(this::commonSetup);
         modBus.addListener(this::registerCaps);
         com.waifingskilltree.recipe.ModRecipes.SERIALIZERS.register(modBus);
-        net.minecraftforge.fml.ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, WaifingSkilltreeConfig.SPEC);
+        net.minecraftforge.fml.ModLoadingContext.get().registerConfig(ModConfig.Type.SERVER, WaifingSkilltreeConfig.SPEC);   // per world: <world>/serverconfig, synced to clients; defaults for new worlds in defaultconfigs/
         net.minecraftforge.fml.ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, com.waifingskilltree.client.WaifingSkilltreeClientConfig.SPEC);
         MinecraftForge.EVENT_BUS.register(this);
     }

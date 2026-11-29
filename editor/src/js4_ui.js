@@ -24,7 +24,7 @@ const UI = {
     mb.hidden = !orph.length;
     if (orph.length) { mb.textContent = '⚠ ' + _('Mirror: {n} nodes have no mirrored copy', { n: orph.length }); mb.title = _('Click to select them'); mb.onclick = () => { S.sel = new Set(orph.map(n => n.id)); UI.refreshInspector(); requestDraw(); }; }
     $('#stMode').textContent = S.root ? _('Folder: {name}', { name: S.root.name }) : (HAS_FS ? _('No folder open') : _('File mode (this browser cannot write to folders)'));
-    $('#fileInfo').textContent = t ? _('in-game id: {id}', { id: gameId(t.ns, t.name) }) : '';
+    // the in-game id is shown in the tree panel (the header no longer has a file label)
     $('#welcome').innerHTML = t && t.nodes.size ? '' : `<div style="font-size:18px;color:#c8ccd8">${esc(_('Empty tree'))}</div>${esc(_('Pick Add (A) and click to place nodes, or open your datapack.'))}`;
   },
 
@@ -57,6 +57,7 @@ function renderInspector() {
   if (!t) { el.innerHTML = ''; return; }
   const nodes = selNodes();
   if (!nodes.length) {
+    el.classList.add('tree-mode');
     el.innerHTML = `
       <h3>${esc(_('Skilltree'))}</h3>
       ${lab('Title (tab)')}<input data-tf="title" value="${esc(t.title)}">
@@ -65,7 +66,7 @@ function renderInspector() {
       <div class="muted small">${esc(_('in-game id:'))} <b>${esc(gameId(t.ns, t.name))}</b>${t.handle ? esc(' · ' + _('renaming = creating a new tree')) : ''}</div>
       ${lab('Tab icon')}
       <div class="row">${iconPrev(t.icon)}<input data-tf="icon" list="itemList" value="${esc(t.icon)}"></div>
-      ${lab('Background (texture)')}<input data-tf="background" value="${esc(t.background)}">
+      ${lab('Background (texture)')}<input data-tf="background" list="bgList" value="${esc(t.background)}">
       <div class="muted small" style="margin-top:3px">${esc(_('This default value draws the dark night background in game; any other texture is tiled and darkened behind the tree.'))}</div>
       ${lab('Exclusive group (empty = normal tree)')}<input data-tf="exclusive_group" placeholder="class" value="${esc(t.exclusive_group || '')}">
       <div class="muted small" style="margin-top:3px">${esc(_('Trees with the same group exclude each other: the first one a player uses locks the rest, until a node with "Opens trees" unlocks them.'))}</div>
@@ -102,32 +103,69 @@ function renderInspector() {
   const v = f => common(nodes, f);
   const val = f => (v(f) === undefined ? '' : esc(v(f)));
   const ph = f => (v(f) === undefined ? `placeholder="${esc(_('(several)'))}"` : '');
-  const kind = v('kind'), shape = v('shape');
+  const shape = v('shape'), form = v('form') || 'circle';
+  const cnt = k => (one ? k(n0) : 0);
+  const nAttr = one ? n0.attributes.length : '';
+  const nReq = one ? (n0.requires_nodes || []).length + n0.requires_advancements.length + n0.requires_items.length + n0.requires_attributes.length + ((n0.cap_nodes || []).length ? 1 : 0) + (n0.group ? 1 : 0) : '';
+  const nRew = one ? n0.recipes.length + (n0.click_recipes || []).length + (n0.unlock_trees || []).length + n0.unlock_commands.length + n0.commands.length + n0.refund_commands.length : '';
+  const tabBtn = (k, l, c) => `<button data-itab="${k}" class="${inspTab === k ? 'on' : ''}" role="tab" aria-selected="${inspTab === k}">${esc(_(l))}${c ? `<span class="cnt">${c}</span>` : ''}</button>`;
+  const seg = (f, map, cur) => `<div class="segbtns">${Object.entries(map).map(([k, l]) => `<button type="button" data-setf="${f}" data-val="${k}" class="${k === cur ? 'on' : ''}" ${l.length <= 2 ? `title="${esc(_(k[0].toUpperCase() + k.slice(1)))}"` : ''}>${esc(l)}</button>`).join('')}</div>`;
+  el.classList.remove('tree-mode');
   el.innerHTML = `
-    <h3>${one ? esc(_('ID: {id}', { id: n0.id })) : esc(_('{n} nodes selected', { n: nodes.length }))}</h3>
-    <label style="text-transform:none;display:flex;gap:6px;align-items:center;margin:2px 0 8px;color:var(--text)"><input type="checkbox" id="propMirror" ${S.propMirror === false ? '' : 'checked'}> ${esc(_('Apply changes to mirrored nodes too'))}</label>
-    ${lab('Title')}<input data-f="title" value="${val('title')}" ${ph('title')}>
-    ${lab('Icon (item id, other mods too)')}
-    <div class="row">${iconPrev(v('icon'))}<input data-f="icon" list="itemList" value="${val('icon')}" ${ph('icon')}></div>
-    <div class="row"><div>${lab('Size (visual only)')}<select data-f="shape">${opts({ small: _('Small'), medium: _('Medium'), large: _('Large') }, shape)}</select></div>
-    <div>${lab('Cost (skill points)')}<input data-f="cost" type="number" min="0" value="${val('cost')}" ${ph('cost')}></div></div>
-    <div class="row"><div>${lab('Shape')}<select data-f="form">${opts({ circle: _('Circle'), square: _('Square'), diamond: _('Diamond'), star: _('Star') }, v('form') || 'circle')}</select></div></div>
-    <label style="text-transform:none;display:flex;gap:6px;align-items:center;margin:10px 0 0;color:var(--text)"><input type="checkbox" data-f="start" ${v('start') === true ? 'checked' : ''}> ${esc(_('Start node (the player may begin here, always available)'))}</label>
-    <div class="row"><div>${lab('Max level')}<input data-f="max_level" type="number" min="1" value="${val('max_level')}" ${ph('max_level')}></div>
-    <div>${lab('Extra cost per level')}<input data-f="cost_step" type="number" value="${val('cost_step')}" ${ph('cost_step')}></div></div>
-    <div class="muted small" style="margin-top:3px">${esc(_('Max level above 1: the player can buy this node several times. Attributes are multiplied by the level; level k costs cost + (k-1) × extra.'))}</div>
-    <div class="row"><div>${lab('Type')}<select data-f="kind">${opts({ normal: _('Normal'), and: _('AND') }, kind)}</select></div>
-    <div ${kind === 'and' ? '' : 'style="visibility:hidden"'}>${lab('Requires (neighbors, 0 = all)')}<input data-f="require" type="number" min="0" value="${val('require')}"></div></div>
-    <div class="row"><div>${lab('Previous node must be level')}<input data-f="requires_prev_level" type="number" min="1" value="${val('requires_prev_level')}" ${ph('requires_prev_level')}></div></div>
-    ${lab('Color')}
-    <div class="row"><input type="color" class="fixed" data-f="color" value="${v('color') || '#c9a24a'}"><button class="fixed" id="clearColor">${esc(_('No color'))}</button><span class="muted small">${v('color') ? esc(v('color')) : esc(_('no tint'))}</span></div>
-    <div class="swatches">${PALETTE.map(c => `<div class="swatch" data-sw="${c}" style="background:${c}"></div>`).join('')}</div>
-    ${lab('Description (one line per row)')}<textarea data-f="description" data-lines ${ph('description')}>${esc((v('description') || []).join('\n'))}</textarea>
-    <label>${esc(_('Attributes'))}${one ? '' : esc(' ' + _('(shared by the selected nodes: a change applies to all of them)'))}</label>
-    <div id="attrRows">${one ? n0.attributes.map((a, i) => attrRow(a, i)).join('') : multiAttrRows(selNodes())}</div>
-    <div class="row"><select id="addAttr"><option value="">${esc(_('＋ Add from library…'))}</option>${S.libs.attrs.map(a => `<option value="${esc(a.id)}">${esc(_(a.name || a.id))}  (${esc(a.id)})</option>`).join('')}</select>
-    <button class="fixed" id="addAttrBlank">${esc(_('＋ Blank'))}</button></div>
-    <div class="muted small">${esc(_('Negative amount = penalty. Bonuses and penalties can be mixed in one node.'))}</div>
+    <div class="insp-head">${iconPrev(v('icon'))}
+      <div style="flex:1;min-width:0">${one ? `<input class="ttl" data-f="title" aria-label="${esc(_('Title'))}" value="${val('title')}">` : `<div style="font-size:16px;font-weight:600">${esc(_('{n} nodes selected', { n: nodes.length }))}</div>`}
+        <div class="sub">${one ? esc(_('id: {id}', { id: n0.id })) + (n0.max_level > 1 ? ' · ' + esc(_('{n} levels', { n: n0.max_level })) : '') + (n0.group ? ' · ' + esc(n0.group) : '') : esc(_('Changes apply to all of them'))}</div></div></div>
+    <div class="insp-tabs" role="tablist">${tabBtn('node', 'Node')}${tabBtn('attr', 'Attributes', nAttr)}${tabBtn('req', 'Requires', nReq)}${tabBtn('rew', 'Rewards', nRew)}</div>
+    <div class="insp-body">
+    <div class="insp-pane" data-pane="node" ${inspTab === 'node' ? '' : 'hidden'}>
+      ${one ? '' : `${lab('Title')}<input data-f="title" value="${val('title')}" ${ph('title')}>`}
+      ${lab('Icon (item id, other mods too)')}<input data-f="icon" list="itemList" value="${val('icon')}" ${ph('icon')}>
+      ${lab('Size')}${seg('shape', { small: _('Small'), medium: _('Medium'), large: _('Large') }, shape)}
+      ${lab('Shape')}${seg('form', { circle: '●', square: '■', diamond: '◆', star: '★' }, form)}
+      <div class="row"><div>${lab('Cost (skill points)')}<input data-f="cost" type="number" min="0" value="${val('cost')}" ${ph('cost')}></div>
+        <div>${lab('Extra cost per level')}<input data-f="cost_step" type="number" value="${val('cost_step')}" ${ph('cost_step')}></div></div>
+      ${lab('Levels')}<div class="stepper"><button type="button" data-step="max_level" data-d="-1" aria-label="${esc(_('One level less'))}">−</button><input data-f="max_level" type="number" min="1" value="${val('max_level')}" ${ph('max_level')}><button type="button" data-step="max_level" data-d="1" aria-label="${esc(_('One level more'))}">+</button>
+        <span class="muted small" data-it title="${esc(_('Max level above 1: the player can buy this node several times. Attributes are multiplied by the level; level k costs cost + (k-1) × extra.'))}">ⓘ</span></div>
+      <label style="text-transform:none;display:flex;gap:6px;align-items:center;margin:12px 0 0;color:var(--text)"><input type="checkbox" data-f="start" ${v('start') === true ? 'checked' : ''}> ${esc(_('Start node (the player may begin here, always available)'))}</label>
+      <label style="text-transform:none;display:flex;gap:6px;align-items:center;margin:6px 0 0;color:var(--text)"><input type="checkbox" id="propMirror" ${S.propMirror === false ? '' : 'checked'}> ${esc(_('Apply changes to mirrored nodes too'))}</label>
+      <details class="sec" data-sk="more" ${secOpen.has('more') ? 'open' : ''} style="margin-top:12px"><summary>${esc(_('More options (colour, description)'))}</summary>
+      ${lab('Color')}
+      <div class="row"><input type="color" class="fixed" data-f="color" value="${v('color') || '#c9a24a'}"><button class="fixed" id="clearColor">${esc(_('No color'))}</button><span class="muted small">${v('color') ? esc(v('color')) : esc(_('no tint'))}</span></div>
+      <div class="swatches">${PALETTE.map(c => `<div class="swatch" data-sw="${c}" style="background:${c}"></div>`).join('')}</div>
+      ${lab('Description (one line per row)')}<textarea data-f="description" data-lines ${ph('description')}>${esc((v('description') || []).join('\n'))}</textarea>
+      </details>
+    </div>
+    <div class="insp-pane" data-pane="attr" ${inspTab === 'attr' ? '' : 'hidden'}>
+      ${one ? '' : `<div class="muted small" style="margin-bottom:6px">${esc(_('(shared by the selected nodes: a change applies to all of them)'))}</div>`}
+      <div id="attrRows">${one ? n0.attributes.map((a, i) => attrRow(a, i)).join('') : multiAttrRows(selNodes())}</div>
+      <div class="row"><select id="addAttr"><option value="">${esc(_('＋ Add from library…'))}</option>${S.libs.attrs.map(a => `<option value="${esc(a.id)}">${esc(_(a.name || a.id))}  (${esc(a.id)})</option>`).join('')}</select>
+      <button class="fixed" id="addAttrBlank">${esc(_('＋ Blank'))}</button></div>
+      <div class="muted small">${esc(_('Negative amount = penalty. Bonuses and penalties can be mixed in one node.'))}</div>
+    </div>
+    <div class="insp-pane" data-pane="req" ${inspTab === 'req' ? '' : 'hidden'}>
+      <div class="card"><h4>${esc(_('To unlock'))}</h4>
+
+    ${lab('Required nodes (one per line: id, or id:level)')}
+    <textarea data-f="requires_nodes" data-lines placeholder="merchant_mastery&#10;greater_toughness:5">${esc((v('requires_nodes') || []).join('\n'))}</textarea>
+    <div class="muted small">${esc(_('No link needed. Add :level to ask for that level or more, e.g. greater_toughness:5.'))}</div>
+    <div class="row"><div>${lab('How many of them (0 = all)')}<input data-f="requires_count" type="number" min="0" value="${val('requires_count') || 0}"></div></div>
+    <div class="gl-sub">${esc(_('Higher levels'))}</div>
+    <div class="row"><div>${lab('Free up to level (0 = no cap)')}<input data-f="cap_level" type="number" min="0" value="${val('cap_level') || 0}"></div>
+      <div>${lab('How many of them (0 = all)')}<input data-f="cap_count" type="number" min="0" value="${val('cap_count') || 0}"></div></div>
+    ${lab('Higher levels need (one per line: id, or id:level)')}
+    <textarea data-f="cap_nodes" data-lines placeholder="soldier_mastery&#10;mage_mastery">${esc((v('cap_nodes') || []).join('\n'))}</textarea>
+    <div class="muted small">${esc(_('E.g. free up to level 5; levels 6+ need 2 of these nodes.'))}</div>
+    ${lab('Required advancements (ids, one per line)')}
+    <textarea data-f="requires_advancements" data-lines placeholder="minecraft:story/enter_the_nether">${esc((v('requires_advancements') || []).join('\n'))}</textarea>
+    <div class="row"><select id="addAdv"><option value="">${esc(_('＋ Add a vanilla advancement…'))}</option>${VANILLA_ADVS.map(a => `<option>${a}</option>`).join('')}</select></div>
+    ${lab('Minimum attribute values (one per line: attribute amount)')}
+    <textarea data-f="requires_attributes" data-attrreq list="attrList" placeholder="minecraft:generic.max_health 30">${esc((v('requires_attributes') || []).map(a => a.attribute + ' ' + a.amount).join('\n'))}</textarea>
+    <div class="row"><select id="addAttrReq"><option value="">${esc(_('＋ Add from library…'))}</option>${S.libs.attrs.map(a => `<option value="${esc(a.id)}">${esc(_(a.name || a.id))}  (${esc(a.id)})</option>`).join('')}</select></div>
+    <div class="muted small">${esc(_('The player\'s current value must reach this to take the first level. It is only checked then: if the value drops later the node is kept.'))}</div>
+    ${lab('Items handed to the tree (one per line: item count)')}
+    <textarea data-f="requires_items" data-items placeholder="minecraft:diamond 3">${esc((v('requires_items') || []).map(i => i.item + ' ' + i.count).join('\n'))}</textarea>
+    <div class="muted small">${esc(_('Consumed when the first level is taken; given back when the node is fully refunded.'))}</div>
+          </div>
     <details class="sec" data-sk="group" ${secOpen.has('group') ? 'open' : ''}><summary>${esc(_('Limited groups'))}${v('group') ? ' · ' + esc(v('group')) : ''}</summary>
     <div class="muted small" style="margin-top:2px">${esc(_('Optional. The group counts how many of its nodes the player takes ("pick 2 of 4"). For a whole path, put the group only on its first node. Groups are created in the tree settings (click empty space).'))}</div>
     <div class="gl-sub">${esc(_('Limited nodes'))}</div>
@@ -150,28 +188,9 @@ function renderInspector() {
     <div id="gbRowsLink" class="gb-list">${gbRows(one && n0, 'link')}</div>
     ${one && choiceForks(S.cur).length ? `<button data-gbadd="link" style="margin-top:4px">${esc(_('＋ One more pick at a choice'))}</button>` : `<div class="muted small">${esc(_('No choices yet.'))}</div>`}
     </details>
-    <details class="sec" data-sk="req" ${secOpen.has('req') ? 'open' : ''}><summary>${esc(_('Requirements to unlock'))}</summary>
-    ${lab('Required nodes (ids, one per line; no link needed)')}
-    <textarea data-f="requires_nodes" data-lines placeholder="merchant_mastery&#10;alchemist_mastery">${esc((v('requires_nodes') || []).join('\n'))}</textarea>
-    <div class="row"><div>${lab('How many of them (0 = all)')}<input data-f="requires_count" type="number" min="0" value="${val('requires_count') || 0}"></div></div>
-    <div class="gl-sub">${esc(_('Higher levels'))}</div>
-    <div class="row"><div>${lab('Free up to level (0 = no cap)')}<input data-f="cap_level" type="number" min="0" value="${val('cap_level') || 0}"></div>
-      <div>${lab('How many of them (0 = all)')}<input data-f="cap_count" type="number" min="0" value="${val('cap_count') || 0}"></div></div>
-    ${lab('Higher levels need (ids, one per line)')}
-    <textarea data-f="cap_nodes" data-lines placeholder="soldier_mastery&#10;mage_mastery">${esc((v('cap_nodes') || []).join('\n'))}</textarea>
-    <div class="muted small">${esc(_('E.g. free up to level 5; levels 6+ need 2 of these nodes.'))}</div>
-    ${lab('Required advancements (ids, one per line)')}
-    <textarea data-f="requires_advancements" data-lines placeholder="minecraft:story/enter_the_nether">${esc((v('requires_advancements') || []).join('\n'))}</textarea>
-    <div class="row"><select id="addAdv"><option value="">${esc(_('＋ Add a vanilla advancement…'))}</option>${VANILLA_ADVS.map(a => `<option>${a}</option>`).join('')}</select></div>
-    ${lab('Minimum attribute values (one per line: attribute amount)')}
-    <textarea data-f="requires_attributes" data-attrreq list="attrList" placeholder="minecraft:generic.max_health 30">${esc((v('requires_attributes') || []).map(a => a.attribute + ' ' + a.amount).join('\n'))}</textarea>
-    <div class="row"><select id="addAttrReq"><option value="">${esc(_('＋ Add from library…'))}</option>${S.libs.attrs.map(a => `<option value="${esc(a.id)}">${esc(_(a.name || a.id))}  (${esc(a.id)})</option>`).join('')}</select></div>
-    <div class="muted small">${esc(_('The player\'s current value must reach this to take the first level. It is only checked then: if the value drops later the node is kept.'))}</div>
-    ${lab('Items handed to the tree (one per line: item count)')}
-    <textarea data-f="requires_items" data-items placeholder="minecraft:diamond 3">${esc((v('requires_items') || []).map(i => i.item + ' ' + i.count).join('\n'))}</textarea>
-    <div class="muted small">${esc(_('Consumed when the first level is taken; given back when the node is fully refunded.'))}</div>
-    </details>
-    <details class="sec" data-sk="rew" ${secOpen.has('rew') ? 'open' : ''}><summary>${esc(_('Rewards (any combination)'))}</summary>
+    </div>
+    <div class="insp-pane" data-pane="rew" ${inspTab === 'rew' ? '' : 'hidden'}>
+
     ${lab('Recipes unlocked (ids, one per line)')}<textarea data-f="recipes" data-lines placeholder="minecraft:diamond_sword">${esc((v('recipes') || []).join('\n'))}</textarea>
     <div class="muted small">${esc(_('Added to the recipe book while the node is taken. Use the recipe type waifing_skilltree:skill_locked so only players with the node can craft it (no gamerule needed).'))}</div>
     ${lab('Right-click recipes unlocked (ids, one per line)')}<textarea data-f="click_recipes" data-lines placeholder="mymod:sharpen_sword">${esc((v('click_recipes') || []).join('\n'))}</textarea>
@@ -183,9 +202,12 @@ function renderInspector() {
     ${lab('Commands on take (no leading "/", %player%, %level%)')}<textarea data-f="commands" data-lines placeholder="give %player% minecraft:apple 1">${esc((v('commands') || []).join('\n'))}</textarea>
     <div class="muted small">${esc(_('Runs every time a level is gained. Start a line with "@1 " to run it only on level 1.'))}</div>
     ${lab('Commands on refund')}<textarea data-f="refund_commands" data-lines>${esc((v('refund_commands') || []).join('\n'))}</textarea>
-    </details>
-    <div class="row" style="margin-top:14px"><button id="inspDup">${esc(_('Duplicate'))}</button><button id="inspDel" class="danger">${esc(_('Delete'))}</button></div>`;
+        </div>
+    </div>
+    <div class="insp-actions"><button id="inspDup">${esc(_('Duplicate'))}</button><button id="inspDel" class="danger">${esc(_('Delete'))}</button></div>`;
 }
+/** Tab shown in the node panel (remembered while editing). */
+var inspTab = 'node';
 /** Which collapsible inspector sections are open (all closed by default; remembered while editing). */
 var secOpen = new Set();
 document.getElementById('inspector').addEventListener('toggle', e => {
@@ -354,6 +376,17 @@ function readBonusRows() {
 }
 insp.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || !S.cur) return;
+  if (b.dataset.itab) {   // node panel tabs
+    inspTab = b.dataset.itab;
+    $$('#inspector [data-itab]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-selected', x === b); });
+    $$('#inspector [data-pane]').forEach(p => { p.hidden = p.dataset.pane !== inspTab; });
+    return;
+  }
+  if (b.dataset.setf) { setField(b.dataset.setf, b.dataset.val, true); renderInspector(); return; }   // size / shape buttons
+  if (b.dataset.step) {   // levels − / +
+    const n0 = selNodes()[0]; if (!n0) return;
+    setField(b.dataset.step, Math.max(1, (n0[b.dataset.step] || 1) + Number(b.dataset.d)), true); renderInspector(); return;
+  }
   if (b.id === 'glAdd') { let i = 1; while (('group_' + i) in (S.cur.group_limits || {})) i++; S.cur.group_limits = { ...(S.cur.group_limits || {}), ['group_' + i]: 2 }; S.cur.dirty = true; UI.refreshAll(); }
   else if (b.dataset.gl === 'del') { const g = b.closest('.gl-row').dataset.g; b.closest('.gl-row').remove(); readGroupRows();
     for (const n of S.cur.nodes.values()) { if (n.group === g) n.group = ''; if (n.group_bonus) delete n.group_bonus[g]; } commit(); UI.refreshAll(); }
@@ -399,10 +432,11 @@ insp.addEventListener('change', e => {
     else if (el.type === 'checkbox') val = el.checked;
     else if (el.type === 'number') val = el.value === '' ? 0 : parseFloat(el.value);
     else val = el.value;
-    if (f === 'max_level' || f === 'requires_prev_level') val = Math.max(1, Math.round(val) || 1);
+    if (f === 'max_level') val = Math.max(1, Math.round(val) || 1);
     if (f === 'cap_level' || f === 'cap_count') val = Math.max(0, Math.round(val) || 0);
-    const structural = f === 'kind' || f === 'shape' || f === 'form' || f === 'icon' || f === 'color' || f === 'start';
+    const structural = f === 'max_level' || f === 'shape' || f === 'form' || f === 'icon' || f === 'color' || f === 'start';
     setField(f, val, true);
+    if (f === 'title') { renderInspector(); return; }   // commit() already renamed the id after the title
     if (structural) renderInspector();
     return;
   }
@@ -495,7 +529,8 @@ async function openFolder(handle) {
     S.rootHasMeta = await handle.getFileHandle('pack.mcmeta').then(() => true, () => false);
     S.trees = found;
     if (!found.length) { toast(_('No trees in that folder; starting with a new one.')); addTree('my_pack', 'skilltree', _('New tree')); }
-    S.trees.forEach(t => { resetHistory(t); t.dirty = false; });
+    S.trees.forEach(t => { resetHistory(t); t.dirty = !!t.idsRenamed; });
+    idsNote(S.trees);
     S.cur = null; UI.selectTree(S.trees[0]);
     toast(_('{n} tree(s) loaded from "{name}".', { n: found.length, name: handle.name }));
   } catch (e) { if (e.name !== 'AbortError') toast(_('Could not open the folder: {err}', { err: e.message })); }
@@ -504,9 +539,10 @@ async function openFolder(handle) {
 /** Entry point for everything that is not the direct-save folder: file picker, folder input, drag & drop. */
 async function importItems(items) {
   toast(_('Reading {n} file(s)…', { n: items.length }), 1500);
-  const { found, notes } = await gatherTrees(items);
+  const { found, notes, extras } = await gatherTrees(items);
   notes.slice(0, 4).forEach(n => toast(n, 7000));
   if (!found.length) { toast(_('No skill trees found. Looking for data/<namespace>/waifingskilltree/trees/*.json (inside a folder, a .zip or a .jar) or a loose tree .json.'), 8000); return; }
+  pendingExtras = extras;
   if (isPristine()) { applyImport(found.map(f => ({ f, action: 'new' }))); return; }
   showImportDialog(found);
 }
@@ -539,8 +575,12 @@ function uniqueName(ns, name) {
   return n;
 }
 
+/** Non-tree files (recipes, click recipes, pack.mcmeta...) of the datapack being imported; kept for the .zip export. */
+let pendingExtras = new Map();
 function applyImport(rows) {
-  if (isPristine()) S.trees = [];
+  if (isPristine()) { S.trees = []; S.extra = new Map(); }
+  for (const [k, v] of pendingExtras) if (!S.extra.has(k) || k !== 'pack.mcmeta') S.extra.set(k, v);
+  pendingExtras = new Map();
   let last = null, added = 0, replaced = 0, merged = 0;
   for (const { f, action } of rows) {
     try {
@@ -566,6 +606,13 @@ function applyImport(rows) {
   if (replaced) parts.push(_('{n} replaced', { n: replaced }));
   if (merged) parts.push(_('{n} merged (the merged nodes are selected: drag them into place)', { n: merged }));
   toast(parts.join(' · '));
+  idsNote(S.trees);
+}
+/** After loading: says how many ids were renamed to match their names (the tree then counts as unsaved). */
+function idsNote(trees) {
+  const n = trees.reduce((a, t) => a + (t.idsRenamed || 0), 0);
+  trees.forEach(t => { t.idsRenamed = 0; });
+  if (n) setTimeout(() => toast(_('{n} node ids renamed to match their names. Save to keep it.', { n }), 7000), 1200);
 }
 
 /** Copies every node and link of `src` into `dst` with a unique id prefix, and selects the new nodes. */
@@ -628,22 +675,20 @@ window.addEventListener('drop', e => {
 
 /* ---------- saving ---------- */
 async function saveAction() {
-  if (!S.root && HAS_FS && S.trees.length) {      // nothing opened from a folder yet: pick where the unzipped datapack goes
+  // Save only ever writes into a folder; the .zip is Export's job
+  if (!HAS_FS) { toast(_(SAVE_OFF_MSG), 10000); return; }
+  if (!S.root) {      // nothing opened from a folder yet: pick the datapack folder to save into
     let dir;
     try { dir = await window.showDirectoryPicker({ mode: 'readwrite' }); } catch (e) { return; }
     S.root = dir; S.rootHasMeta = false;
     try { await dir.getFileHandle('pack.mcmeta'); S.rootHasMeta = true; } catch (e) { /* new folder */ }
-    S.trees.forEach(t => { t.handle = null; });
+    S.trees.forEach(t => { t.handle = null; t.dirty = true; });
   }
-  if (S.root) {
-    try { await saveToFolder(); toast(_('Saved into the datapack folder. In game: /reload')); }
-    catch (e) { toast(_('Error while saving: {err}', { err: e.message })); }
-  } else if (S.trees.length === 1) {
-    download(S.cur.name.split('/').pop() + '.json', treeJSONText(S.cur)); S.cur.dirty = false;
-    toast(_('Downloaded {file}. Put it at {path}', { file: S.cur.name.split('/').pop() + '.json', path: treePath(S.cur) }));
-  } else { exportZip(); S.trees.forEach(t => { t.dirty = false; }); toast(_('Datapack downloaded (.zip). Put it in world/datapacks and run /reload.')); }
+  try { await saveToFolder(); toast(_('Saved into the folder "{name}". In game: /reload', { name: S.root.name })); }
+  catch (e) { toast(_('Error while saving: {err}', { err: e.message })); }
   UI.refreshAll();
 }
+const SAVE_OFF_MSG = 'Save writes straight into the datapack folder, and this browser does not allow that (Brave has it switched off, Firefox and Safari do not have it). Use Chrome or Edge, or in Brave turn on brave://flags/#file-system-access-api and restart it. Export .zip works everywhere.';
 
 /* ---------- validation ---------- */
 function showProblems() {
@@ -651,6 +696,8 @@ function showProblems() {
   if (!t) return;
   const P = validateTree(t), body = $('#problemsBody');
   const count = s => P.filter(p => p.sev === s).length;
+  const vc = $('#valCount'), bad = count('error') + count('warn');
+  vc.hidden = !bad; vc.textContent = bad; vc.classList.toggle('err', count('error') > 0);
   body.innerHTML = P.length
     ? `<p class="muted">${esc(_('{e} errors · {w} warnings · {i} notes. Click one to jump to the node.', { e: count('error'), w: count('warn'), i: count('info') }))}</p><ul class="problems">${P.map((p, i) => `<li class="sev-${p.sev}" data-idx="${i}">${esc(p.msg)}</li>`).join('')}</ul>`
     : `<p style="color:var(--ok)">${esc(_('✔ No problems. Every node is reachable and all rules are met.'))}</p>`;
@@ -719,7 +766,7 @@ async function loadTextures() {
 /* ---------- help ---------- */
 function renderHelp() {
   const lines = [
-    '<b>Open datapack folder</b>: choose the folder that contains <code>data/</code>. It reads <code>data/*/waifingskilltree/trees/*.json</code> and <b>Save</b> writes back to the same folder (Chrome/Edge). In other browsers (Brave, Firefox, Safari) the folder still opens, but Save downloads a .zip.',
+    '<b>Open datapack folder</b>: choose the folder that contains <code>data/</code>. It reads <code>data/*/waifingskilltree/trees/*.json</code> and <b>Save</b> writes back to the same folder (Chrome/Edge). <b>Export .zip</b> downloads the whole datapack, recipes included. In other browsers (Brave, Firefox, Safari) the folder still opens, but only Export works.',
     '<b>Open files</b>: pick one or several <code>.json</code> trees, <code>.zip</code> datapacks (a top-level folder inside the zip is fine) or <code>.jar</code> files. You can also drag and drop files, zips or folders onto the page. When something is already open you choose, per tree, to add it, replace the open one or merge it into the current tree.',
     '<b>Wheel</b> = zoom · <b>middle button</b> or <b>Space+drag</b> = move the view · <b>Shift</b> = add to selection · <b>Ctrl</b> = flip grid snapping for that action (free ↔ snap).',
     '<b>Add</b>: click empty space. <b>Shift+click</b> links the new node to the selected one (to draw chains quickly).',
@@ -749,7 +796,8 @@ $('#dirInput').onchange = e => {
   importItems(f.map(file => ({ path: file.webkitRelativePath || file.name, file, loose: false })));
 };
 $('#btnSave').onclick = saveAction;
-$('#btnZip').onclick = () => { exportZip(); toast(_('Datapack downloaded. Put it in world/datapacks and run /reload.')); };
+if (!HAS_FS) { $('#btnSave').disabled = true; $('#btnSave').dataset.kt = SAVE_OFF_MSG; $('#btnSave').title = _(SAVE_OFF_MSG); }
+$('#btnZip').onclick = async () => { await exportZip(); toast(_('Datapack downloaded. Put it in world/datapacks and run /reload.')); };
 $('#btnUndo').onclick = undo; $('#btnRedo').onclick = redo;
 $('#btnValidate').onclick = showProblems;
 $('#btnLibs').onclick = openLibs;
@@ -896,3 +944,100 @@ setLang(LANG);
     });
   });
 })();
+
+
+/* ---------- top bar menus, tool flyouts and the View popover ---------- */
+(function menus() {
+  const pairs = [['#btnOpen', '#openMenu'], ['#btnSettings', '#settingsMenu']];
+  const closeAll = except => { for (const [, m] of pairs) if ($(m) !== except) $(m).hidden = true; };
+  for (const [b, m] of pairs) $(b).addEventListener('click', e => { e.stopPropagation(); const el = $(m), open = el.hidden; closeAll(); el.hidden = !open; });
+  for (const [, m] of pairs) $(m).addEventListener('click', e => { if (e.target.closest('button')) $(m).hidden = true; });
+  // tool flyouts (Arrange, Rotate and mirror, Actions): one open at a time
+  const flyBtns = $$('[data-fly]');
+  const setFly = id => { for (const f of $$('.flyout')) f.classList.toggle('open', f.id === id); flyBtns.forEach(b => b.classList.toggle('on', b.dataset.fly === id)); };
+  flyBtns.forEach(b => b.addEventListener('click', e => { e.stopPropagation(); setFly($('#' + b.dataset.fly).classList.contains('open') ? null : b.dataset.fly); }));
+  // View popover: the old options bar
+  $('#btnView').addEventListener('click', e => { e.stopPropagation(); $('#app').classList.toggle('view-open'); });
+  document.addEventListener('click', e => {
+    if (!e.target.closest('.menu-wrap')) closeAll();
+    if (!e.target.closest('.flyout') && !e.target.closest('[data-fly]')) setFly(null);
+    if (!e.target.closest('#optbar') && !e.target.closest('#btnView')) $('#app').classList.remove('view-open');
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeAll(); setFly(null); $('#app').classList.remove('view-open'); } });
+  $('#btnAttrLib').addEventListener('click', () => openAttrLib());
+})();
+
+/* ---------- attribute library: what the trees use, checked / not checked / unknown ---------- */
+let alFilter = 'all';
+function attrUsage() {   // attribute id -> number of nodes (every open tree) that use it
+  const m = new Map();
+  for (const t of S.trees) for (const n of t.nodes.values()) {
+    const ids = new Set([...n.attributes.map(a => a.attribute), ...n.requires_attributes.map(a => a.attribute)]);
+    for (const id of ids) if (id) m.set(id, (m.get(id) || 0) + 1);
+  }
+  return m;
+}
+// not in the library: "unknown" only when it looks like a typo of a known id, otherwise just "not checked"
+function attrStatus(id) { const a = attrInfo(id); return !a ? (suggestAttr(id) ? 'bad' : 'new') : a.verified === false ? 'new' : 'ok'; }
+function lev(a, b) {   // edit distance, for "did you mean"
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+  return d[a.length][b.length];
+}
+function suggestAttr(id) {
+  let best = null, bd = Infinity;
+  for (const a of S.libs.attrs) { if (a.verified === false) continue; const dd = lev(id, a.id); if (dd < bd) { bd = dd; best = a.id; } }
+  return best && bd <= Math.max(3, Math.round(id.length * 0.25)) ? best : null;
+}
+function openAttrLib() { renderAttrLib(); $('#dlgAttrLib').showModal(); }
+function renderAttrLib() {
+  const use = attrUsage();
+  const ids = [...new Set([...use.keys(), ...S.libs.attrs.filter(a => a.verified === false).map(a => a.id)])];
+  const rows = ids.map(id => ({ id, st: attrStatus(id), n: use.get(id) || 0 })).sort((a, b) => ({ bad: 0, new: 1, ok: 2 }[a.st] - { bad: 0, new: 1, ok: 2 }[b.st]) || b.n - a.n);
+  const count = k => rows.filter(r => k === 'all' || r.st === k).length;
+  $('#alChips').innerHTML = [['all', 'All'], ['ok', 'Verified'], ['new', 'Not checked'], ['bad', 'Unknown']]
+    .map(([k, l]) => `<button data-alf="${k}" class="${alFilter === k ? 'on' : ''}">${esc(_(l))} ${count(k)}</button>`).join('');
+  const label = { ok: '✔ ' + _('Verified'), new: '? ' + _('Not checked'), bad: '⚠ ' + _('Unknown') };
+  const list = rows.filter(r => alFilter === 'all' || r.st === alFilter);
+  $('#alList').innerHTML = `<div class="al-row head"><div>${esc(_('Status'))}</div><div>${esc(_('Attribute'))}</div><div>${esc(_('Used in'))}</div><div></div></div>` + (list.length ? list.map(r => {
+    const sug = r.st === 'bad' ? suggestAttr(r.id) : null;
+    const acts = r.st === 'bad'
+      ? `${sug ? `<button class="primary" data-alfix="${esc(r.id)}" data-to="${esc(sug)}">${esc(_('Fix in {n} nodes', { n: r.n }))}</button>` : ''}<button data-alok="${esc(r.id)}">${esc(_('It\'s correct'))}</button>`
+      : r.st === 'new' ? `<button data-alok="${esc(r.id)}">${esc(_('Mark verified'))}</button>` : `<button data-alundo="${esc(r.id)}" class="muted">${esc(_('Undo'))}</button>`;
+    return `<div class="al-row ${r.st === 'bad' ? 'unknown' : ''}"><div class="st-${r.st}">${esc(label[r.st])}</div>
+      <div><div class="id">${esc(r.id)}</div>${sug ? `<div class="muted small">${esc(_('Did you mean'))} <span class="id">${esc(sug)}</span>?</div>` : ''}</div>
+      <div class="muted">${esc(_('{n} nodes', { n: r.n }))}</div><div class="acts">${acts}</div></div>`;
+  }).join('') : `<div class="muted" style="padding:12px">${esc(_('Nothing here.'))}</div>`);
+}
+$('#dlgAttrLib').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const lib = S.libs.attrs, find = id => lib.find(a => a.id === id);
+  if (b.dataset.alf) alFilter = b.dataset.alf;
+  else if (b.dataset.alok) { const a = find(b.dataset.alok); if (a) delete a.verified; else lib.push({ id: b.dataset.alok, name: '', amount: 1, operation: 'add' }); saveLibs(); refreshDatalists(); }
+  else if (b.dataset.alundo) { const a = find(b.dataset.alundo); if (a) a.verified = false; saveLibs(); }
+  else if (b.dataset.alfix) {   // replace a wrong id in every node of every open tree
+    const from = b.dataset.alfix, to = b.dataset.to; let n = 0;
+    for (const t of S.trees) for (const node of t.nodes.values()) {
+      let hit = false;
+      for (const a of node.attributes) if (a.attribute === from) { a.attribute = to; hit = true; }
+      for (const a of node.requires_attributes) if (a.attribute === from) { a.attribute = to; hit = true; }
+      if (hit) { n++; t.dirty = true; }
+    }
+    commit(); UI.refreshAll(); toast(_('{a} → {b} in {n} nodes', { a: from, b: to, n }));
+  }
+  else if (b.id === 'alFromTrees') { let k = 0; for (const id of attrUsage().keys()) if (!find(id)) { lib.push({ id, name: '', amount: 1, operation: 'add', verified: false }); k++; } saveLibs(); refreshDatalists(); toast(_('{n} attributes added as not checked', { n: k })); }
+  else if (b.id === 'alExport') download('attribute_library.json', JSON.stringify(lib, null, 2) + '\n', 'application/json');
+  else if (b.id === 'alImport') { $('#attrLibInput').click(); return; }
+  else if (b.id === 'alClose') { $('#dlgAttrLib').close(); return; }
+  else return;
+  renderAttrLib();
+});
+$('#attrLibInput').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const merged = new Map(S.libs.attrs.map(a => [a.id, a]));
+    for (const a of parseAttrLib(await f.text())) merged.set(a.id, { ...(merged.get(a.id) || {}), ...a });
+    S.libs.attrs = [...merged.values()]; saveLibs(); refreshDatalists(); renderAttrLib(); toast(_('Library imported.'));
+  } catch (err) { toast(_('Could not read that file: {err}', { err: err.message })); }
+});

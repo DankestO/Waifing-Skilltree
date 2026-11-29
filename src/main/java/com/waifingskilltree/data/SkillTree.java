@@ -26,23 +26,15 @@ public class SkillTree {
         /** Bend of the link: the curve's control point sits at the middle of the line, moved sideways by curve * length
          *  (left of from -> to). 0 = straight. Only visual. */
         public final float curve;
-        /** Level the origin must have before this link can be followed (0 = just taken). E.g. 5: "needs A at level 5". */
-        public final int minLevel;
-
         public Link(String from, String to, String type) {
-            this(from, to, type, 0f, 0);
+            this(from, to, type, 0f);
         }
 
         public Link(String from, String to, String type, float curve) {
-            this(from, to, type, curve, 0);
-        }
-
-        public Link(String from, String to, String type, float curve, int minLevel) {
             this.from = from;
             this.to = to;
             this.type = type;
             this.curve = curve;
-            this.minLevel = Math.max(0, minLevel);
         }
 
         /** One way and choice links can only be followed from {@code from} to {@code to}. */
@@ -106,12 +98,8 @@ public class SkillTree {
     }
 
     public void link(String a, String b, String type, float curve) {
-        link(a, b, type, curve, 0);
-    }
-
-    public void link(String a, String b, String type, float curve, int minLevel) {
         if (!a.equals(b) && nodes.containsKey(a) && nodes.containsKey(b)) {
-            links.put(linkKey(a, b), new Link(a, b, type, curve, minLevel));
+            links.put(linkKey(a, b), new Link(a, b, type, curve));
         }
     }
 
@@ -210,9 +198,8 @@ public class SkillTree {
             JsonArray pair = new JsonArray();
             pair.add(l.from);
             pair.add(l.to);
-            if (!NORMAL.equals(l.type) || l.curve != 0f || l.minLevel > 0) pair.add(l.type);
-            if (l.curve != 0f || l.minLevel > 0) pair.add(l.curve);
-            if (l.minLevel > 0) pair.add(l.minLevel);
+            if (!NORMAL.equals(l.type) || l.curve != 0f) pair.add(l.type);
+            if (l.curve != 0f) pair.add(l.curve);
             ls.add(pair);
         }
         o.add("links", ls);
@@ -244,10 +231,16 @@ public class SkillTree {
                 JsonArray p = e.getAsJsonArray();
                 String type = p.size() > 2 ? p.get(2).getAsString() : NORMAL;
                 float curve = p.size() > 3 ? p.get(3).getAsFloat() : 0f;
-                int minLevel = p.size() > 4 ? p.get(4).getAsInt() : 0;
                 if (!ONEWAY.equals(type) && !CHOICE.equals(type)) type = NORMAL;   // old "wormhole" links: a long link is drawn as a portal anyway
-                t.link(p.get(0).getAsString(), p.get(1).getAsString(), type, curve, minLevel);
+                t.link(p.get(0).getAsString(), p.get(1).getAsString(), type, curve);   // an old 5th value (min level) is ignored
             }
+        }
+        // old AND nodes ("needs N taken neighbours") become required nodes: their neighbours, N of them
+        for (SkillNode n : t.nodes.values()) {
+            if (n.legacyAnd < 0) continue;
+            for (Link l : t.incomingLinks(n.id)) if (!n.requiresNodes.contains(l.other(n.id))) n.requiresNodes.add(l.other(n.id));
+            n.requiresCount = n.legacyAnd;
+            n.legacyAnd = -1;
         }
         return t;
     }

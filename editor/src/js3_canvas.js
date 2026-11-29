@@ -53,10 +53,6 @@ function drawNode(n, z, selected, hovered) {
     ctx.shadowColor = '#000'; ctx.shadowBlur = 3;
     ctx.fillText((n.icon.split(':')[1] || n.icon).slice(0, 2), 0, 1); ctx.shadowBlur = 0;
   }
-  if (n.kind === 'and') {
-    ctx.fillStyle = '#ffe97a'; ctx.font = `bold ${Math.round(r * 0.7)}px system-ui,sans-serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-    ctx.fillText('&' + (n.require > 0 ? n.require : '∀'), r * 0.35, r * 0.95);
-  }
   if (S.searchQ && S.srch.has(n.id)) {   // search hit: bright ring
     ctx.strokeStyle = '#ffe97a'; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.arc(0, 0, frameRadius(n) + 7, 0, 7); ctx.stroke();
     ctx.strokeStyle = '#ffe97a55'; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(0, 0, frameRadius(n) + 12, 0, 7); ctx.stroke();
@@ -169,7 +165,6 @@ function draw() {
         typeArrow(l, x, y, dx, dy, portal ? '#d2b4ff' : '#ffffff', 1.25);
       }
       ctx.globalAlpha = 1;
-      if (l.min_level > 0) badges.push([a, b, l]);
       if (hot && isDirected(l)) animate = true;
     }
     if (animate) requestDraw();   // keep the dashes marching while a long link is highlighted
@@ -183,16 +178,6 @@ function draw() {
       ctx.strokeStyle = color; ctx.lineWidth = (hot ? 3 : l.type === 'choice' ? 2.6 : 2) / 1;
       ctx.beginPath(); linkPath(a, b, l); ctx.stroke();
       if (isDirected(l) && Math.hypot(b.x - a.x, b.y - a.y) >= 20) { const [mx, my] = linkMid(a, b, l); typeArrow(l, mx, my, b.x - a.x, b.y - a.y, color, 1); }
-      if (l.min_level > 0) badges.push([a, b, l]);
-    }
-    // "needs level N of the origin" badges, on top of the lines
-    for (const [a, b, l] of badges) {
-      const t3 = 0.3, cx0 = (a.x + b.x) / 2 - (b.y - a.y) * (l.curve || 0), cy0 = (a.y + b.y) / 2 + (b.x - a.x) * (l.curve || 0), u = 1 - t3;
-      const x = u * u * a.x + 2 * u * t3 * cx0 + t3 * t3 * b.x, y = u * u * a.y + 2 * u * t3 * cy0 + t3 * t3 * b.y, txt = '≥' + l.min_level;
-      ctx.font = 'bold 9px system-ui'; const w = ctx.measureText(txt).width + 8;
-      ctx.fillStyle = '#141008f0'; ctx.strokeStyle = '#ffb347'; ctx.lineWidth = 1.2;
-      ctx.beginPath(); ctx.roundRect(x - w / 2, y - 7, w, 14, 7); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#ffd08a'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(txt, x, y + 0.5);
     }
     // link preview
     if (S.tool === 'link' && linkFrom && t.nodes.has(linkFrom)) {
@@ -216,7 +201,7 @@ function draw() {
       for (let k = 0; k < mm; k++) {
         const [qx, qy] = mirrorApply(k, gx, gy);
         const tpl = $('#copySel').checked && S.sel.size === 1 ? S.cur.nodes.get([...S.sel][0]) : null;
-        const g = tpl ? { shape: tpl.shape, kind: tpl.kind, group: tpl.group, form: tpl.form } : { shape: $('#newShape').value, kind: $('#newKind').value, group: '', form: addState.form || 'circle' };
+        const g = tpl ? { shape: tpl.shape, kind: 'normal', group: tpl.group, form: tpl.form } : { shape: $('#newShape').value, kind: 'normal', group: '', form: addState.form || 'circle' };
         ctx.save(); ctx.translate(qx, qy); drawFrame(g, RADIUS[g.shape], k === 0 ? (tpl ? nodeColor(tpl) : addColor()) : '#6aa9ff'); ctx.restore();
       }
       ctx.globalAlpha = 1;
@@ -337,7 +322,7 @@ cv.addEventListener('pointermove', e => {
     const id = h ? h.id : null;
     if (id !== S.hover) {
       S.hover = id;
-      $('#hint').textContent = h ? `${h.title}  ·  ${h.id}  ·  ${h.shape}/${h.kind}  ·  ${_('cost')} ${h.cost}` : toolHint(S.tool);
+      $('#hint').textContent = h ? `${h.title}  ·  ${h.id}  ·  ${h.shape}  ·  ${_('cost')} ${h.cost}` : toolHint(S.tool);
     }
     if (h && (S.tool === 'view' || e.altKey)) showNodeTip(h, sx, sy); else hideNodeTip();
   }
@@ -448,8 +433,7 @@ function nodeTipHTML(n) {
   const row = (title, items) => items.length ? `<div class="tips"><span>${esc(_(title))}</span>${items.map(x => `<div>${x}</div>`).join('')}</div>` : '';
   const lv = Math.max(1, n.max_level || 1);
   const cost = lv > 1 && n.cost_step ? `${n.cost} (+${n.cost_step}/${_('level')})` : String(n.cost);
-  const head = [`${_('cost')} ${esc(cost)}`, lv > 1 ? `${_('Max level')} ${lv}` : '', n.start ? '★ ' + _('Start node') : '',
-    n.kind !== 'normal' ? esc(n.kind) : ''].filter(Boolean).join(' · ');
+  const head = [`${_('cost')} ${esc(cost)}`, lv > 1 ? `${_('Max level')} ${lv}` : '', n.start ? '★ ' + _('Start node') : ''].filter(Boolean).join(' · ');
   return `<div class="tipt" style="${n.color ? 'border-color:' + esc(n.color) : ''}">${esc(n.title)}</div>
     <div class="tiph">${esc(n.id)} · ${head}</div>
     ${(n.description || []).length ? `<div class="tipd">${n.description.map(esc).join('<br>')}</div>` : ''}
@@ -460,7 +444,7 @@ function nodeTipHTML(n) {
     ${row('Opens trees', (n.unlock_trees || []).map(esc))}
     ${row('Commands', [...n.commands.map(esc), ...n.unlock_commands.map(c => esc(_('unlocks') + ' /' + c.replace(/^\//, '')))])}
     ${row('Requires', [
-      ...(n.requires_prev_level > 1 ? [esc(_('previous node at level {lv}', { lv: n.requires_prev_level }))] : []),
+      ...(n.requires_nodes || []).map(e => esc((S.cur?.nodes.get(reqId(e))?.title || reqId(e)) + (reqLevel(e) > 1 ? ' · ' + _('level') + ' ' + reqLevel(e) : ''))),
       ...n.requires_advancements.map(a => esc(_('advancement') + ' ' + a)),
       ...n.requires_items.map(i => esc(i.count + '× ' + i.item)),
       ...n.requires_attributes.map(a => esc((attrInfo(a.attribute)?.name || a.attribute) + ' ≥ ' + a.amount)),

@@ -3,6 +3,7 @@ package com.waifingskilltree.compat;
 import com.waifingskilltree.client.ClientTrees;
 import com.waifingskilltree.data.SkillNode;
 import com.waifingskilltree.data.SkillTree;
+import com.waifingskilltree.logic.SkillManager;
 import dev.shadowsoffire.attributeslib.client.ModifierSource;
 import dev.shadowsoffire.attributeslib.client.ModifierSourceType;
 import net.minecraft.client.Minecraft;
@@ -34,13 +35,15 @@ public final class ApothicSourceCompat {
             @Override
             public void extract(LivingEntity entity, BiConsumer<AttributeModifier, ModifierSource<?>> out) {
                 if (entity != Minecraft.getInstance().player) return;   // the client only knows its own skill tree
-                Set<UUID> ours = ourModifierIds();
-                if (ours.isEmpty()) return;
-                ModifierSource<?> star = new ModifierSource.ItemModifierSource(new ItemStack(Items.NETHER_STAR));
+                ModifierSource<?> star = null;
                 for (Attribute a : ForgeRegistries.ATTRIBUTES.getValues()) {
                     AttributeInstance inst = entity.getAttribute(a);
                     if (inst == null) continue;
-                    for (AttributeModifier m : inst.getModifiers()) if (ours.contains(m.getId())) out.accept(m, star);
+                    for (AttributeModifier m : inst.getModifiers()) {
+                        if (!m.getId().equals(SkillManager.modifierId(a, m.getOperation()))) continue;   // one per attribute and operation
+                        if (star == null) star = new ModifierSource.ItemModifierSource(new ItemStack(Items.NETHER_STAR));
+                        out.accept(m, star);
+                    }
                 }
             }
 
@@ -49,23 +52,5 @@ public final class ApothicSourceCompat {
                 return 50;   // after equipment (0), before potion effects (100)
             }
         });
-    }
-
-    /** Same ids the server gives the modifiers: UUID of "tree:node:index" (SkillManager.applyAttributes). */
-    private static Set<UUID> ourModifierIds() {
-        Set<UUID> ids = new HashSet<>();
-        for (Map.Entry<String, Map<String, Integer>> te : ClientTrees.taken.entrySet()) {
-            SkillTree t = ClientTrees.trees.get(te.getKey());
-            if (t == null) continue;
-            for (Map.Entry<String, Integer> ne : te.getValue().entrySet()) {
-                SkillNode n = t.nodes.get(ne.getKey());
-                if (n == null || ne.getValue() <= 0) continue;
-                for (int i = 0; i < n.attributes.size(); i++) {
-                    String key = te.getKey() + ":" + ne.getKey() + ":" + i;
-                    ids.add(UUID.nameUUIDFromBytes(key.getBytes(StandardCharsets.UTF_8)));
-                }
-            }
-        }
-        return ids;
     }
 }

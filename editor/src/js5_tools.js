@@ -28,7 +28,7 @@ function nodeColor(n) {
   const mode = $('#colorMode')?.value || 'branch';
   if (mode === 'category') { const c = nodeCategory(n); return c ? c[2] : '#6b6f7a'; }
   if (mode === 'group') return n.group ? hashColor(n.group) : (n.color ? n.color + '66' : '#55596288');
-  if (mode === 'kind') return n.start ? '#ffd34a' : S.cur && hasPortal(S.cur, n.id) ? '#a070ff' : n.kind === 'and' ? '#ffe97a' : n.group ? '#ff7a59' : n.max_level > 1 ? '#7fe3a1' : '#8d93a1';
+  if (mode === 'kind') return n.start ? '#ffd34a' : S.cur && hasPortal(S.cur, n.id) ? '#a070ff' : n.group ? '#ff7a59' : n.max_level > 1 ? '#7fe3a1' : '#8d93a1';
   return n.color || FRAME;
 }
 const isKeystone = n => !!n.group;   // nodes of a limited group are choices: bronze keystone frame
@@ -351,7 +351,7 @@ function updateLegend() {
   const mode = $('#colorMode').value;
   let rows = [];
   if (mode === 'category') rows = CATS.map(c => [c[2], _(c[1])]).concat([['#6b6f7a', _('Other / empty')]]);
-  if (mode === 'kind') rows = [['#ffd34a', _('Start')], ['#ff7a59', _('Keystone')], ['#7fe3a1', _('Several levels')], ['#a070ff', _('Portal')], ['#ffe97a', _('AND')], ['#8d93a1', _('Normal')]];
+  if (mode === 'kind') rows = [['#ffd34a', _('Start')], ['#ff7a59', _('Keystone')], ['#7fe3a1', _('Several levels')], ['#a070ff', _('Portal')], ['#8d93a1', _('Normal')]];
   if (mode === 'group' && S.cur) {
     const gs = new Map();
     for (const n of S.cur.nodes.values()) if (n.group) gs.set(n.group, hashColor(n.group));
@@ -578,7 +578,7 @@ updateLegend();
    the menu to change it; picking only changes the choice, it never places a node.
    Right-click on a node selects it, middle-click on a node deletes it. */
 const ADD_SIZES = [['small', 'Small'], ['medium', 'Notable'], ['large', 'Large']];
-const ADD_TYPES = [['normal', 'Normal', '#8d93a1'], ['start', 'Start', '#ffd34a'], ['and', 'AND', '#ffe97a']];
+const ADD_TYPES = [['normal', 'Normal', '#8d93a1'], ['start', 'Start', '#ffd34a']];
 const SIZE_COL = { small: '#8d93a1', medium: '#6aa9ff', large: '#e0604f' };
 const addState = { shape: 'small', type: 'normal', copy: false, color: '', form: 'circle' };
 try { Object.assign(addState, JSON.parse(localStorage.getItem('wf.add3') || '{}')); } catch (e) { /* storage unavailable */ }
@@ -591,7 +591,7 @@ function addColor() { return addState.color || (addState.type === 'normal' ? SIZ
 /** Draws a size (with the current type's marks and colour) as a tiny node picture into a 36×36 css-px canvas. */
 function drawPresetIcon(cnv, shape, type) {
   const d = 2, c = cnv.getContext('2d'); cnv.width = 36 * d; cnv.height = 36 * d;
-  const kind = type === 'and' ? type : 'normal';
+  const kind = 'normal';
   const fake = { shape, kind, group: '', form: addState.form }, r = RADIUS[shape], s = 14 / (frameRadius(fake) * ({ diamond: 1.25, square: 1.0, star: 1.4 }[addState.form] || 1));
   const col = addState.color || (type === 'normal' ? SIZE_COL[shape] : ADD_TYPES.find(t => t[0] === type)[2]);
   c.setTransform(d * s, 0, 0, d * s, 18 * d, 18 * d);
@@ -606,7 +606,6 @@ function drawPresetIcon(cnv, shape, type) {
 }
 function syncAddUI() {
   $('#newShape').value = addState.shape;
-  $('#newKind').value = addState.type === 'and' ? 'and' : 'normal';
   $('#newStart').checked = addState.type === 'start';
   $('#copySel').checked = addState.copy;
   $('#newColor').value = addState.color;
@@ -814,10 +813,8 @@ function syncLinkMenu() {
   const cur = editLink ? editLink.type : $('#linkType').value;
   $$('#linkMenuItems .lkitem').forEach(b => b.classList.toggle('on', b.dataset.lt === cur));
   $('#linkMenu .am-title').textContent = editLink ? _('This link') : _('Link type');
-  $('#lkLevelRow').hidden = !editLink;
   $('#lkModeBox').hidden = !!editLink;
   $$('#lkModes button').forEach(b => b.classList.toggle('on', b.dataset.lm === (S.linkMode || 'normal')));
-  if (editLink) $('#lkLevel').value = editLink.min_level || 0;
   }
 function openLinkMenu(cx, cy, link) {
   editLink = link || null;
@@ -840,12 +837,6 @@ $('#linkMenu').onclick = e => {
   $('#linkType').value = b.dataset.lt; $('#linkType').dispatchEvent(new Event('change')); closeLinkMenu();
   toast(_('Link type: {t}', { t: _(LINK_TYPES.find(x => x[0] === b.dataset.lt)[1]) }));
 };
-$('#lkLevel').addEventListener('change', () => {
-  if (!editLink) return;
-  const v = Math.max(0, parseInt($('#lkLevel').value, 10) || 0);
-  for (const l of mirroredLinks(S.cur, editLink)) l.min_level = v;
-  commit();
-});
 /** The link plus its counterparts under the active mirror (same as editing nodes). */
 function mirroredLinks(t, l) {
   const out = [l], a = t.nodes.get(l.from), b = t.nodes.get(l.to);
