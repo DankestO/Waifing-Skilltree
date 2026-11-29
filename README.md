@@ -82,17 +82,6 @@ data/<namespace>/waifingskilltree/click_recipes/<name>.json
 data/<namespace>/recipes/<name>.json
 ```
 
-Every field, condition and config option is described in [docs/datapack-format.md](docs/datapack-format.md).
-
-## Building
-
-Requires JDK 17.
-
-1. Download `ApothicAttributes-1.20.1-1.3.7.jar` from CurseForge and place it in `libs/` (compile-only, not bundled).
-2. Run `./gradlew build`. The mod is created in `build/libs/`.
-
-`./gradlew runClient` starts a test client.
-
 ## License
 
 Copyright (C) 2026 Dankest0. Released under the [GNU General Public License v3.0](LICENSE) or later.
