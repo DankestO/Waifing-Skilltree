@@ -30,7 +30,7 @@ public final class WaifingSkilltreeConfig {
         POINTS_PER_LEVEL = b.comment("Skill points given for every 'levelsPerFreePoint' levels (usually 1).")
                 .defineInRange("pointsPerLevel", 1, 0, 100);
         STARTING_POINTS = b.comment("Skill points every player has from the start (added to the earned ones).")
-                .defineInRange("startingPoints", 0, 0, 10000);
+                .defineInRange("startingPoints", 1, 0, 10000);
         ALLOW_SELF_REFUND = b.comment("Lets players refund nodes (right click) and use the Reset button whenever they want. Off by default:",
                         "use a respec item (respecItem) or the /skilltree respec command instead. Refunds always return the paid skill points.")
                 .define("allowSelfRefund", false);
@@ -51,7 +51,8 @@ public final class WaifingSkilltreeConfig {
         BUY_POINTS = b.comment("Shows a 'Buy skill point' button in the tree screen. The player pays experience LEVELS:",
                         "the first point costs 1 level, the second 2 levels, the third 3 levels... (each purchase costs one more than the previous).")
                 .define("buyPoints", true);
-        BUY_COST_STEP = b.comment("Levels added to the price of each purchase (1 = 1,2,3,4... levels; 2 = 2,4,6,8...).")
+        BUY_COST_STEP = b.comment("Levels added to the price of each purchase (1 = 1,2,3,4... levels; 2 = 2,4,6,8...).",
+                        "The price follows every point the player has (starting, bought and given by command): with 11 points the next one costs 12 levels.")
                 .defineInRange("buyCostStep", 1, 1, 100);
         MAX_BOUGHT_POINTS = b.comment("Most skill points a player can buy with the button (0 = no limit). The button turns grey and shows 'max' when reached.")
                 .defineInRange("maxBoughtPoints", 0, 0, 100000);

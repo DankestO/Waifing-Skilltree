@@ -444,7 +444,10 @@ public class SkillTreeScreen extends Screen {
         g.pose().popPose();
         if (overAttrs) hovered = null;
 
-        // tooltips above everything: the HUD (points, search count) sits at z 400, the same depth vanilla tooltips use
+        // tooltips above everything. Some tooltip mods draw at a fixed depth and ignore our z offset, so the HUD text
+        // (points, buy cost, search count) could still show through: clearing the depth buffer makes the tooltip win always.
+        g.flush();
+        com.mojang.blaze3d.systems.RenderSystem.clear(org.lwjgl.opengl.GL11.GL_DEPTH_BUFFER_BIT, net.minecraft.client.Minecraft.ON_OSX);
         g.pose().pushPose();
         g.pose().translate(0, 0, 500);
         if (hovered != null && t != null) g.renderComponentTooltip(font, tooltip(t, hovered), mx, my);

@@ -1,5 +1,3 @@
-<img src="src/main/resources/logo.png" alt="Waifing Skilltree logo" width="128">
-
 # Waifing Skilltree
 
 A data-driven skill tree framework for Minecraft Forge 1.20.1, inspired by Passive Skill Trees and Path of Exile.
@@ -62,7 +60,7 @@ Editor: [https://dankesto.github.io/Waifing-Skilltree/]
 
 This mod does not include a skill tree. Install a datapack that provides one, or create your own with the editor.
 
-Official tree: [https://www.curseforge.com/minecraft/data-packs/waifing-skill-tree-datapack]
+Official skill tree: [https://www.curseforge.com/minecraft/data-packs/waifing-skill-tree-datapack]
 
 ## Compatibility
 
@@ -82,6 +80,13 @@ data/<namespace>/waifingskilltree/click_recipes/<name>.json
 data/<namespace>/recipes/<name>.json
 ```
 
-## License
+Every field, condition and config option is described in [docs/datapack-format.md](docs/datapack-format.md).
 
-Copyright (C) 2026 Dankest0. Released under the [GNU General Public License v3.0](LICENSE) or later.
+## Building
+
+Requires JDK 17.
+
+1. Download `ApothicAttributes-1.20.1-1.3.7.jar` from CurseForge and place it in `libs/` (compile-only, not bundled).
+2. Run `./gradlew build`. The mod is created in `build/libs/`.
+
+`./gradlew runClient` starts a test client.

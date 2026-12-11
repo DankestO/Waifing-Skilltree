@@ -96,7 +96,10 @@ public final class SkillManager {
             takeItems(p, n);
             s.paidItems(treeId).add(nodeId);
         }
-        s.of(treeId).computeIfAbsent(nodeId, k -> new ArrayList<>()).add(creative ? 0 : cost);
+        // creative: the node is paid like in survival; missing points are given first, so refunding it gives them back
+        // and an admin testing the tree never ends with points too many or too few
+        if (creative && available(s) < cost) s.bonus += cost - Math.max(0, available(s));
+        s.of(treeId).computeIfAbsent(nodeId, k -> new ArrayList<>()).add(cost);
         applyAttributes(p);
         syncRecipes(p, s, recipesBefore);
         runCommands(p, n.commands, cur + 1, false);
@@ -563,12 +566,15 @@ public final class SkillManager {
         sync(p);
     }
 
-    /** Experience levels the next bought point costs (1, 2, 3... times buyCostStep); -1 when buying is disabled, -2 when maxBoughtPoints is reached. */
+    /** Experience levels the next bought point costs; -1 when buying is disabled, -2 when maxBoughtPoints is reached.
+     *  The price follows every point the player has (starting points, bought points and points given by command):
+     *  with 11 points the next one costs 12 levels (times buyCostStep). */
     public static int nextPointCost(PlayerSkills s) {
         if (!WaifingSkilltreeConfig.BUY_POINTS.get()) return -1;
         int max = WaifingSkilltreeConfig.MAX_BOUGHT_POINTS.get();
         if (max > 0 && s.bought >= max) return -2;
-        return (s.bought + 1) * WaifingSkilltreeConfig.BUY_COST_STEP.get();
+        int owned = Math.max(0, WaifingSkilltreeConfig.STARTING_POINTS.get() + s.bonus);   // bonus = bought + given by command
+        return (owned + 1) * WaifingSkilltreeConfig.BUY_COST_STEP.get();
     }
 
     /** Pays experience levels for one skill point. Each purchase costs more than the last. */
